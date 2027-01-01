@@ -178,8 +178,29 @@ export function openTerrain(host, drawing, elevation, controls) {
   orbit.addEventListener('change', render);
   controls.reset.addEventListener('click', reset);
   reset();
+  function plotSnapshot(width, height) {
+    camera.updateMatrixWorld();
+    relief.updateWorldMatrix(true, false);
+    const matrix = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).multiply(relief.matrixWorld);
+    const surfaces = [{ positions: mesh.attributes.position.array.slice(), indices: mesh.index.array.slice() }];
+    const lines = [];
+    for (const [layer, object] of Object.entries(lineLayers)) {
+      if (!object.visible) continue;
+      const attributes = object.geometry.attributes;
+      const points = attributes.position && !contourLayers.includes(layer)
+        ? attributes.position.array : attributes.instanceStart?.data.array;
+      if (points?.length) lines.push({ layer, positions: points.slice(), offset: object.position.y });
+    }
+    if (buildings.visible && buildingData?.edges.length) {
+      for (const building of Object.values(buildingData.meshes)) {
+        surfaces.push({ positions: building.geometry.attributes.position.array.slice() });
+      }
+      lines.push({ layer: 'buildings', positions: buildingData.edges.slice() });
+    }
+    return { matrix: matrix.toArray(), surfaces, lines, width, height, aspect: (camera.right - camera.left) / (camera.top - camera.bottom) };
+  }
   return {
-    min, max, update,
+    min, max, update, plotSnapshot,
     dispose() {
       observer.disconnect();
       controls.reset.removeEventListener('click', reset);

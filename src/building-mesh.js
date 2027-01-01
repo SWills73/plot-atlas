@@ -19,6 +19,7 @@ function clippedPolygons(rings, crop) {
 
 export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
   const positions = { mapped: [], fallback: [] };
+  const edges = [];
   let peak = 0;
   for (const volume of volumes) {
     const { bottom, top, fallback } = buildingHeights(volume);
@@ -52,6 +53,9 @@ export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
               && Math.abs(a[axis] - edge) <= edgeTolerance && Math.abs(b[axis] - edge) <= edgeTolerance;
           });
           if (seam) continue;
+          edges.push(a.east, roof, a.south, b.east, roof, b.south);
+          edges.push(a.east, floor(a), a.south, a.east, roof, a.south);
+          if (bottom) edges.push(a.east, floor(a), a.south, b.east, floor(b), b.south);
           push(a, floor(a)); push(b, floor(b)); push(b, roof);
           push(a, floor(a)); push(b, roof); push(a, roof);
         }
@@ -66,7 +70,7 @@ export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
     geometry.computeVertexNormals();
     meshes[kind] = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide }));
   }
-  return { meshes, peak };
+  return { meshes, peak, edges: new Float32Array(edges) };
 }
 
 export function buildingColors(ink) {

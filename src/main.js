@@ -10,6 +10,7 @@ const layers = Object.keys(inks);
 const areaInputs = ['lat', 'lon', 'area', 'width', 'height'];
 let map, rectangle, drawing, paths, generation, search, applied;
 let viewKind = 'plot', lastPreview = 'plot', terrain, terrainRequest, elevationRequest;
+let terrainExport;
 let selectedPlace = 'Amsterdam';
 let coordinateLabel = selectedPlace;
 
@@ -115,6 +116,7 @@ function closeTerrain() {
   terrain?.dispose();
   terrain = null;
   byId('reset-terrain').disabled = true;
+  byId('export-terrain').disabled = true;
   byId('building-height-legend').hidden = true;
 }
 
@@ -211,7 +213,7 @@ async function showTerrain() {
     });
     byId('reset-terrain').disabled = false;
     status.textContent = `Elevation ${Math.round(terrain.min)} to ${Math.round(terrain.max)} m`;
-    updateTerrain();
+    redraw();
   } catch (error) {
     if (terrainRequest === request) {
       status.textContent = `3D terrain unavailable. ${error.message} Switch to 2D or select 3D terrain to retry.`;
@@ -242,6 +244,7 @@ function redraw() {
   const waitingForContours = visibleContours.length > 0 && !drawing?.contours;
   byId('contour-credit').hidden = !visibleContours.some(layer => paths?.[layer].length);
   byId('export').disabled = !current || waitingForContours || !visible.some(layer => paths?.[layer].length);
+  byId('export-terrain').disabled = !terrain || terrainExport || !current || waitingForContours || !visible.some(layer => paths?.[layer].length);
   for (const layer of layers) byId(`save-${layer}`).disabled = !current || !paths?.[layer].length;
   byId('save-contours').disabled = !current || !contourLayers.some(layer => paths?.[layer].length);
   updateTerrain();
@@ -344,16 +347,64 @@ byId('search').addEventListener('submit', async event => {
   }
 });
 
-function download(chosen, suffix) {
-  const svg = makeSvg(paths, page(), chosen);
+function plotFile(chosen, suffix, plot, settings, name) {
+  const svg = makeSvg(plot, settings, chosen);
   const file = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  const name = coordinateLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  link.download = `plot-atlas-${name || 'map'}-${suffix}.svg`;
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return { href: URL.createObjectURL(file), download: `plot-atlas-${slug || 'map'}-${suffix}.svg` };
+}
+
+function download(chosen, suffix) {
+  const link = Object.assign(document.createElement('a'), plotFile(chosen, suffix, paths, page(), coordinateLabel));
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function exportTerrain() {
+  if (!terrain || terrainExport) return;
+  const settings = { ...page(), projected: true };
+  const name = coordinateLabel;
+  const status = byId('terrain-export-status');
+  const save = byId('save-last-terrain');
+  if (save.hasAttribute('href')) URL.revokeObjectURL(save.href);
+  save.removeAttribute('href');
+  save.hidden = true;
+  status.hidden = false;
+  const snapshot = terrain.plotSnapshot(settings.width, settings.height);
+  if (!snapshot.lines.length) {
+    status.textContent = 'No visible pen layers to export.';
+    return;
+  }
+  status.textContent = 'Preparing visible lines…';
+  const worker = new Worker(new URL('./plot-visibility-worker.js', import.meta.url), { type: 'module' });
+  terrainExport = worker;
+  byId('export-terrain').disabled = true;
+  function finish(message) {
+    status.textContent = message;
+    worker.terminate();
+    terrainExport = null;
+    redraw();
+  }
+  worker.onmessage = ({ data }) => {
+    if (data.layer) {
+      status.textContent = `Clipping ${data.layer.replace(/-/g, ' ')}…`;
+      return;
+    }
+    if (data.error) { finish(data.error); return; }
+    const chosen = layers.filter(layer => data.paths[layer]?.length);
+    if (chosen.length) {
+      Object.assign(save, plotFile(chosen, '3d', data.paths, settings, name));
+      save.hidden = false;
+      save.click();
+    }
+    finish(chosen.length ? '3D SVG ready.' : 'No lines are visible at this camera angle.');
+  };
+  worker.onerror = () => finish('Could not prepare the 3D SVG.');
+  const buffers = [
+    ...snapshot.surfaces.flatMap(({ positions, indices }) => indices ? [positions.buffer, indices.buffer] : [positions.buffer]),
+    ...snapshot.lines.map(({ positions }) => positions.buffer)
+  ];
+  worker.postMessage(snapshot, buffers);
 }
 
 byId('generate').addEventListener('click', generate);
@@ -362,6 +413,7 @@ byId('show-terrain').addEventListener('click', () => view('terrain'));
 byId('show-map').addEventListener('click', () => view('map'));
 byId('height-scale').addEventListener('input', updateTerrain);
 byId('export').addEventListener('click', () => download(visibleLayers(), 'layered'));
+byId('export-terrain').addEventListener('click', exportTerrain);
 byId('show-contours').addEventListener('change', refreshContours);
 byId('save-contours').addEventListener('click', () => download(contourLayers, 'contours'));
 for (const layer of layers) {

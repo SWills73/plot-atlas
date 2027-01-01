@@ -70,9 +70,12 @@
           <div class="terrain-toolbar">
             <label>Height scale <input type="range" id="height-scale" min="1" max="8" step="0.5" value="2"> <output id="height-value" for="height-scale">2×</output></label>
             <button id="reset-terrain" disabled>Reset view</button>
+            <button class="primary" id="export-terrain" disabled>Download 3D SVG ↓</button>
           </div>
           <div class="terrain-caption">
             <p id="terrain-status" role="status"></p>
+            <p id="terrain-export-status" role="status" hidden></p>
+            <a id="save-last-terrain" hidden>Save last 3D SVG</a>
             <div id="building-height-legend" hidden>
               <span data-height-kind="mapped">Map height or floor-count estimate</span>
               <span data-height-kind="fallback">5 m default or 5 m tile value</span>

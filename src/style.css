@@ -96,13 +96,14 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
   padding: .55rem .75rem;
   font-size: .78rem;
 }
-.terrain-toolbar { top: 12px; left: 12px; display: flex; align-items: center; gap: .7rem; }
+.terrain-toolbar { top: 12px; left: 12px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
 .terrain-toolbar label { display: flex; align-items: center; gap: .45rem; }
 .terrain-toolbar input { width: min(18vw, 100px); accent-color: var(--accent); }
 .terrain-toolbar output { min-width: 2.2em; }
 .terrain-caption { bottom: 12px; left: 12px; right: 12px; width: fit-content; color: var(--quiet); pointer-events: none; }
 .terrain-caption p { margin: 0 0 .25rem; color: #21332f; }
 .terrain-caption a { color: inherit; pointer-events: auto; }
+#save-last-terrain { display: block; width: fit-content; margin-bottom: .35rem; }
 #building-height-legend { display: flex; flex-wrap: wrap; column-gap: .8rem; row-gap: .25rem; margin: .35rem 0; }
 #building-height-legend span::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 2px; background: var(--building-ink); margin-right: .35rem; }
 @media (max-width: 440px) {

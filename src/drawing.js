@@ -37,18 +37,25 @@ export function plotPaths(drawing, width, height) {
   }));
 }
 
-export function makeSvg(paths, { width, height, pen, colors = inks }, layers) {
-  const svg = element('svg', { width: `${width}mm`, height: `${height}mm`, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Plot Atlas map drawing' });
+export function makeSvg(paths, { width, height, pen, colors = inks, projected = false }, layers) {
+  const svg = element('svg', { width: `${width}mm`, height: `${height}mm`, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': projected ? 'Plot Atlas 3D view drawing' : 'Plot Atlas map drawing' });
   svg.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:inkscape', inkscape);
   const metadata = element('metadata');
   metadata.textContent = `${credit} · https://www.openstreetmap.org/copyright · https://openmaptiles.org/ · https://openfreemap.org/`;
-  if (layers.some(layer => contourLayers.includes(layer))) metadata.textContent += ' · Mapzen Terrain Tiles · https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
+  if (projected || layers.some(layer => contourLayers.includes(layer))) metadata.textContent += ' · Mapzen Terrain Tiles · https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
   svg.append(metadata);
   for (const layer of layers) {
     const group = element('g', { id: layer, fill: 'none', stroke: colors[layer], 'stroke-width': layer === 'contours-major' ? pen * 2 : pen, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     group.setAttributeNS(inkscape, 'inkscape:groupmode', 'layer');
     group.setAttributeNS(inkscape, 'inkscape:label', layerLabels[layer]);
-    for (const path of paths[layer]) group.append(element('path', { d: path }));
+    if (projected) {
+      // Keep separate pen strokes as SVG subpaths while keeping dense exports compact.
+      for (let i = 0; i < paths[layer].length; i += 32) {
+        group.append(element('path', { d: paths[layer].slice(i, i + 32).join('') }));
+      }
+    } else {
+      for (const path of paths[layer]) group.append(element('path', { d: path }));
+    }
     svg.append(group);
   }
   return svg;
