@@ -2,13 +2,14 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { frameFor, loadGeography, unproject } from './geography.js';
-import { makeSvg, plotPaths } from './drawing.js';
+import { inks, makeSvg, plotPaths } from './drawing.js';
+import { traceContours } from './contours.js';
 
 const byId = id => document.getElementById(id);
-const layers = ['streets', 'water'];
+const layers = Object.keys(inks);
 const areaInputs = ['lat', 'lon', 'area', 'width', 'height'];
 let map, rectangle, drawing, paths, generation, search, applied;
-let viewKind = 'plot', lastPreview = 'plot', terrain, terrainRequest, elevationCache;
+let viewKind = 'plot', lastPreview = 'plot', terrain, terrainRequest, elevationRequest;
 let selectedPlace = 'Amsterdam';
 let coordinateLabel = selectedPlace;
 
@@ -110,7 +111,6 @@ function view(kind) {
 }
 
 function closeTerrain() {
-  terrainRequest?.abort();
   terrainRequest = null;
   terrain?.dispose();
   terrain = null;
@@ -122,9 +122,66 @@ function updateTerrain() {
   byId('height-value').value = `${exaggeration}×`;
   terrain?.update({
     exaggeration,
+    contours: drawing?.contours,
     styles: Object.fromEntries(layers.map(layer => [layer, byId(`color-${layer}`).value])),
     visible: layers.filter(layer => byId(`show-${layer}`).checked)
   });
+}
+
+function elevationFor(source) {
+  if (elevationRequest?.source === source) return elevationRequest.promise;
+  const controller = new AbortController();
+  const request = { source, controller };
+  const timer = setTimeout(() => controller.abort(new Error('Elevation download timed out.')), 20000);
+  request.promise = import('./elevation.js')
+    .then(({ loadElevation }) => loadElevation(source.frame, controller.signal))
+    .catch(error => {
+      controller.abort();
+      if (elevationRequest === request) elevationRequest = null;
+      throw error;
+    })
+    .finally(() => clearTimeout(timer));
+  elevationRequest = request;
+  return request.promise;
+}
+
+async function refreshContours() {
+  const source = drawing;
+  const enabled = byId('show-contours').checked;
+  const input = byId('contour-interval');
+  const status = byId('contour-status');
+  input.disabled = !enabled;
+  if (!enabled || !source) {
+    status.textContent = '';
+    redraw();
+    return;
+  }
+  const interval = input.valueAsNumber;
+  if (source.contourInterval === interval && source.contours) {
+    status.textContent = source.contours.length ? '' : 'No contours at this interval.';
+    redraw();
+    return;
+  }
+  delete source.contours;
+  if (!input.value || !input.checkValidity()) {
+    status.textContent = 'Enter a whole number from 1 to 10,000 m.';
+    redraw();
+    return;
+  }
+  status.textContent = 'Preparing contours…';
+  redraw();
+  const stillSelected = () => drawing === source && byId('show-contours').checked && input.valueAsNumber === interval;
+  try {
+    const elevation = await elevationFor(source);
+    if (!stillSelected()) return;
+    source.contours = traceContours(source.frame, elevation, interval);
+    source.contourInterval = interval;
+    status.textContent = source.contours.length ? '' : 'No contours at this interval.';
+  } catch (error) {
+    if (!stillSelected()) return;
+    status.textContent = `Contours unavailable. ${error.message}`;
+  }
+  redraw();
 }
 
 async function showTerrain() {
@@ -135,28 +192,24 @@ async function showTerrain() {
     return;
   }
   const source = drawing;
-  const controller = new AbortController();
-  terrainRequest = controller;
-  const timer = setTimeout(() => controller.abort(new Error('Elevation download timed out.')), 20000);
+  const request = {};
+  terrainRequest = request;
   status.textContent = 'Loading terrain elevation…';
   try {
-    const [{ loadElevation }, { openTerrain }] = await Promise.all([
-      import('./elevation.js'), import('./terrain-view.js')
+    const [elevation, { openTerrain }] = await Promise.all([
+      elevationFor(source), import('./terrain-view.js')
     ]);
-    const elevation = elevationCache?.source === source ? elevationCache.data : await loadElevation(source.frame, controller.signal);
-    if (terrainRequest !== controller || viewKind !== 'terrain') return;
-    elevationCache = { source, data: elevation };
+    if (terrainRequest !== request || viewKind !== 'terrain') return;
     terrain = openTerrain(byId('terrain-canvas'), source, elevation, { reset: byId('reset-terrain') });
     byId('reset-terrain').disabled = false;
     status.textContent = `Elevation ${Math.round(terrain.min)} to ${Math.round(terrain.max)} m`;
     updateTerrain();
   } catch (error) {
-    if (terrainRequest === controller) {
+    if (terrainRequest === request) {
       status.textContent = `3D terrain unavailable. ${error.message} Switch to 2D or select 3D terrain to retry.`;
     }
   } finally {
-    clearTimeout(timer);
-    if (terrainRequest === controller) terrainRequest = null;
+    if (terrainRequest === request) terrainRequest = null;
   }
 }
 
@@ -167,21 +220,21 @@ function redraw() {
     current = Boolean(drawing && applied === signature(area()) && !generation);
   } catch { /* Invalid editing fields temporarily disable export. */ }
   const visible = layers.filter(layer => byId(`show-${layer}`).checked);
-  byId('export').disabled = !current || !visible.some(layer => paths?.[layer].length);
+  if (drawing && settings) {
+    if (!current) settings = { ...settings, ...drawing.size };
+    paths = plotPaths(drawing, settings.width, settings.height);
+    byId('paper').style.setProperty('--paper-ratio', settings.width / settings.height);
+    byId('paper').replaceChildren(makeSvg(paths, settings, visible));
+    byId('dimensions').textContent = `${settings.width} × ${settings.height} mm`;
+    for (const layer of layers) byId(`count-${layer}`).textContent = `${paths[layer].length.toLocaleString()} paths`;
+    const total = visible.reduce((sum, layer) => sum + paths[layer].length, 0);
+    byId('path-count').textContent = `${total.toLocaleString()} visible paths`;
+  }
+  const waitingForContours = visible.includes('contours') && !drawing?.contours;
+  byId('contour-credit').hidden = !visible.includes('contours') || !paths?.contours.length;
+  byId('export').disabled = !current || waitingForContours || !visible.some(layer => paths?.[layer].length);
   for (const layer of layers) byId(`save-${layer}`).disabled = !current || !paths?.[layer].length;
   updateTerrain();
-  if (!drawing || !settings) return;
-  if (current) {
-    paths = plotPaths(drawing, settings.width, settings.height);
-    byId('dimensions').textContent = `${settings.width} × ${settings.height} mm`;
-  } else {
-    settings = { ...settings, ...drawing.size };
-  }
-  byId('paper').style.setProperty('--paper-ratio', settings.width / settings.height);
-  byId('paper').replaceChildren(makeSvg(paths, settings, visible));
-  for (const layer of layers) byId(`count-${layer}`).textContent = `${paths[layer].length.toLocaleString()} paths`;
-  const total = visible.reduce((sum, layer) => sum + paths[layer].length, 0);
-  byId('path-count').textContent = `${total.toLocaleString()} visible paths`;
 }
 
 function invalidate() {
@@ -210,7 +263,8 @@ async function generate() {
     });
     if (generation !== controller) return;
     closeTerrain();
-    elevationCache = null;
+    elevationRequest?.controller.abort();
+    elevationRequest = null;
     drawing = { ...next, size: { width: request.width, height: request.height } };
     applied = signature(request);
     paths = plotPaths(drawing, request.width, request.height);
@@ -218,6 +272,7 @@ async function generate() {
     byId('place').textContent = coordinateLabel;
     view(lastPreview);
     announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'This area has no streets or water at this detail level.');
+    refreshContours();
   } catch (error) {
     if (generation !== controller) return;
     const message = error instanceof TypeError ? 'Could not reach OpenFreeMap. Check your connection and try again.' : error.message;
@@ -299,9 +354,10 @@ byId('height-scale').addEventListener('input', updateTerrain);
 byId('export').addEventListener('click', () => download(layers.filter(layer => byId(`show-${layer}`).checked), 'layered'));
 for (const layer of layers) {
   byId(`save-${layer}`).addEventListener('click', () => download([layer], layer));
-  byId(`show-${layer}`).addEventListener('change', redraw);
+  byId(`show-${layer}`).addEventListener('change', layer === 'contours' ? refreshContours : redraw);
   byId(`color-${layer}`).addEventListener('input', redraw);
 }
+byId('contour-interval').addEventListener('input', refreshContours);
 for (const id of areaInputs) {
   byId(id).addEventListener('input', () => {
     if (id === 'lat' || id === 'lon') {

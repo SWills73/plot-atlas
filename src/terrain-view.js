@@ -54,15 +54,14 @@ export function openTerrain(host, drawing, elevation, controls) {
     return (value - min) * elevationUnits;
   }
 
-  const lineLayers = {};
-  for (const layer of ['water', 'streets']) {
+  function lineGeometry(paths, subdivide) {
     const segments = [];
-    for (const line of drawing[layer]) {
+    for (const line of paths || []) {
       for (let i = 1; i < line.length; i++) {
         const [x, y] = line[i - 1], [endX, endY] = line[i];
         const u = (x - west) / (east - west), v = (y - north) / (south - north);
         const du = (endX - x) / (east - west), dv = (endY - y) / (south - north);
-        const pieces = Math.max(1, Math.ceil(3 * grid * Math.max(Math.abs(du), Math.abs(dv))));
+        const pieces = subdivide ? Math.max(1, Math.ceil(3 * grid * Math.max(Math.abs(du), Math.abs(dv)))) : 1;
         for (let step = 0; step < pieces; step++) {
           for (const t of [step / pieces, (step + 1) / pieces]) {
             const px = u + du * t, py = v + dv * t;
@@ -73,8 +72,14 @@ export function openTerrain(host, drawing, elevation, controls) {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(segments, 3));
-    const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial());
-    lines.position.y = layer === 'water' ? .0025 : .002;
+    return geometry;
+  }
+
+  let contourPaths;
+  const lineLayers = {};
+  for (const layer of ['contours', 'water', 'streets']) {
+    const lines = new THREE.LineSegments(lineGeometry(layer === 'contours' ? undefined : drawing[layer], true), new THREE.LineBasicMaterial());
+    lines.position.y = { contours: .0015, streets: .002, water: .0025 }[layer];
     relief.add(lines);
     lineLayers[layer] = lines;
   }
@@ -108,7 +113,12 @@ export function openTerrain(host, drawing, elevation, controls) {
     renderer.setSize(clientWidth, clientHeight);
     render();
   }
-  function update({ exaggeration, styles, visible }) {
+  function update({ exaggeration, styles, visible, contours }) {
+    if (contours !== contourPaths) {
+      contourPaths = contours;
+      lineLayers.contours.geometry.dispose();
+      lineLayers.contours.geometry = lineGeometry(contours, false);
+    }
     if (relief.scale.y !== exaggeration) {
       const offset = range * (exaggeration - relief.scale.y) / 2;
       orbit.target.y += offset;

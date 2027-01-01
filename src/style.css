@@ -49,7 +49,7 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
 .search-row, .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .search-row { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
 .generate { width: 100%; margin-top: 4px; }
-#status, #results { font-size: .78rem; color: var(--quiet); }
+#status, #results, #contour-status { font-size: .78rem; color: var(--quiet); }
 #status { margin: .55rem 0 0; line-height: 1.4; }
 #status:empty { margin: 0; }
 #status.error { color: #953b28; }
@@ -108,3 +108,6 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
   .views { align-self: stretch; display: flex; }
   .views button { flex: 1; }
 }
+
+#contour-status { margin: .2rem 0 0; }
+#contour-status:empty { display: none; }

@@ -1,6 +1,6 @@
 import { credit } from './geography.js';
 
-export const inks = { streets: '#21332f', water: '#287b9a' };
+export const inks = { streets: '#21332f', water: '#287b9a', contours: '#896344' };
 const svgNS = 'http://www.w3.org/2000/svg';
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 
@@ -14,7 +14,7 @@ export function plotPaths(drawing, width, height) {
   const [left, top, right, bottom] = drawing.frame;
   return Object.fromEntries(Object.keys(inks).map(layer => {
     const seen = new Set(), paths = [];
-    for (const line of drawing[layer]) {
+    for (const line of drawing[layer] || []) {
       const points = [];
       for (const [x, y] of line) {
         const point = [
@@ -40,6 +40,7 @@ export function makeSvg(paths, { width, height, pen, colors = inks }, layers) {
   svg.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:inkscape', inkscape);
   const metadata = element('metadata');
   metadata.textContent = `${credit} · https://www.openstreetmap.org/copyright · https://openmaptiles.org/ · https://openfreemap.org/`;
+  if (layers.includes('contours')) metadata.textContent += ' · Mapzen Terrain Tiles · https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
   svg.append(metadata);
   for (const layer of layers) {
     const label = layer[0].toUpperCase() + layer.slice(1);

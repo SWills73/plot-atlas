@@ -30,3 +30,7 @@ The Pages workflow builds the site on pushes to `main` and can also run manually
 Select **3D terrain** to load Mapzen Terrarium elevation for the generated area. Drag to orbit, scroll or pinch to zoom, and use the height scale to make subtle relief easier to see. Streets and water follow the terrain surface and use the same layer visibility and colors as the 2D preview.
 
 SVG downloads remain flat, registered pen-plotting drawings in either preview mode. The 3D view needs WebGL and an internet connection to load [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+
+## Elevation contours
+
+Enable **Contours** under **Pen layers** and set the interval in metres. The default is 25 m. Both previews use the same contour paths, and the Contours download shares the same paper size and origin as Streets and Water. Contour spacing follows the source elevation, independent of the 3D height scale. A wide elevation range may require a larger interval.

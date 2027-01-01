@@ -42,6 +42,9 @@
         <h2 id="layers-title">Pen layers</h2>
         <div class="layer"><input aria-label="Show streets" class="visibility" type="checkbox" id="show-streets" checked><input aria-label="Streets ink color" class="swatch" type="color" id="color-streets" value="#21332f"><label for="show-streets">Streets <small id="count-streets"></small></label><button class="mini" id="save-streets" aria-label="Download Streets SVG" title="Download Streets SVG" disabled>↓</button></div>
         <div class="layer"><input aria-label="Show water" class="visibility" type="checkbox" id="show-water" checked><input aria-label="Water ink color" class="swatch" type="color" id="color-water" value="#287b9a"><label for="show-water">Water <small id="count-water"></small></label><button class="mini" id="save-water" aria-label="Download Water SVG" title="Download Water SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show contours" class="visibility" type="checkbox" id="show-contours"><input aria-label="Contours ink color" class="swatch" type="color" id="color-contours" value="#896344"><label for="show-contours">Contours <small id="count-contours"></small></label><button class="mini" id="save-contours" aria-label="Download Contours SVG" title="Download Contours SVG" disabled>↓</button></div>
+        <label>Contour interval (m)<input id="contour-interval" type="number" min="1" max="10000" step="1" value="25" disabled></label>
+        <p id="contour-status" role="status"></p>
       </section>
     </aside>
     <section class="workbench" aria-label="Map workspace">
@@ -75,7 +78,7 @@
       </div>
       <footer class="bench-foot">
         <span id="path-count">Plot paths</span>
-        <div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>
+        <div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a><span id="contour-credit" hidden> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Contour elevation credits</a></span></div>
       </footer>
     </section>
   </main>
