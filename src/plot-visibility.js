@@ -1,3 +1,5 @@
+import { routePlotSegments } from './plot-routing.js';
+
 // Camera-space clipping and occlusion for the orthographic terrain camera.
 // Smaller projected Z is closer to the camera, as in the preview depth test.
 const depthTolerance = 2e-6;
@@ -68,43 +70,6 @@ function overlap(triangle, x, y, z, dx, dy, dz, span, interval) {
     && restrict(interval, z - surfaceZ - depthTolerance, dz - slope);
 }
 
-function stitchedPaths(segments) {
-  const nodes = new Map();
-  function node(point) {
-    const key = point.join(' ');
-    if (!nodes.has(key)) nodes.set(key, { key, edges: new Set() });
-    return nodes.get(key);
-  }
-  for (const [a, b] of segments) {
-    const start = node(a), end = node(b);
-    if (start === end) continue;
-    start.edges.add(end);
-    end.edges.add(start);
-  }
-  const paths = [];
-  function walk(start, next) {
-    const points = [start.key];
-    let previous = start;
-    while (next) {
-      previous.edges.delete(next);
-      next.edges.delete(previous);
-      points.push(next.key);
-      if (next === start || next.degree !== 2) break;
-      previous = next;
-      [next] = next.edges;
-    }
-    paths.push(`M${points.join('L')}`);
-  }
-  for (const point of nodes.values()) point.degree = point.edges.size;
-  for (const point of nodes.values()) {
-    if (point.degree !== 2) for (const next of point.edges) walk(point, next);
-  }
-  for (const point of nodes.values()) {
-    if (point.edges.size) walk(point, point.edges.values().next().value);
-  }
-  return paths;
-}
-
 export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, progress = () => {}) {
   const { cells, cell, side, stamps } = triangleGrid(surfaces, matrix);
   const scale = Math.min(width / aspect, height) / 2;
@@ -113,7 +78,7 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
   for (const { layer, positions, offset } of lines) {
     progress(layer);
     const points = project(positions, matrix, offset), visible = [];
-    const quantize = (x, y) => [(width / 2 + x * scale * aspect).toFixed(2), (height / 2 - y * scale).toFixed(2)];
+    const seen = new Set();
     for (let i = 0; i < points.length; i += 6) {
       const x = points[i], y = points[i + 1], z = points[i + 2];
       const dx = points[i + 3] - x, dy = points[i + 4] - y, dz = points[i + 5] - z;
@@ -121,6 +86,13 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
       if (Math.hypot(dx, dy) * scale < .0001 || !restrict(span, 1 + x, dx) || !restrict(span, 1 - x, -dx)
         || !restrict(span, 1 + y, dy) || !restrict(span, 1 - y, -dy)
         || !restrict(span, 1 + z, dz) || !restrict(span, 1 - z, -dz)) continue;
+      // Connect original vertices in 3D. Projection and SVG rounding may
+      // make different vertices look coincident without actually touching.
+      const a = `${positions[i]},${positions[i + 1]},${positions[i + 2]}`;
+      const b = `${positions[i + 3]},${positions[i + 4]},${positions[i + 5]}`;
+      const edge = a < b ? `${a}:${b}` : `${b}:${a}`;
+      if (seen.has(edge)) continue;
+      seen.add(edge);
       const [start, end] = span;
       const minX = Math.min(x + dx * start, x + dx * end), maxX = Math.max(x + dx * start, x + dx * end);
       const minY = Math.min(y + dy * start, y + dy * end), maxY = Math.max(y + dy * start, y + dy * end);
@@ -146,10 +118,16 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
       if (fullyHidden) continue;
       hidden.sort((a, b) => a[0] - b[0]);
       let cursor = start;
+      function endpoint(t) {
+        return {
+          // Clipped endpoints are pen-lift boundaries, even if a gap is
+          // narrower than one step of the SVG coordinates.
+          key: t === 0 ? a : t === 1 ? b : Symbol(),
+          point: [width / 2 + (x + dx * t) * scale * aspect, height / 2 - (y + dy * t) * scale]
+        };
+      }
       function emit(to) {
-        if (to - cursor > intersectionTolerance) {
-          visible.push([quantize(x + dx * cursor, y + dy * cursor), quantize(x + dx * to, y + dy * to)]);
-        }
+        if (to - cursor > intersectionTolerance) visible.push([endpoint(cursor), endpoint(to)]);
       }
       for (const [from, to] of hidden) {
         emit(from);
@@ -157,7 +135,7 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
       }
       emit(end);
     }
-    output[layer] = stitchedPaths(visible);
+    output[layer] = routePlotSegments(visible);
   }
   return output;
 }

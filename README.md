@@ -47,4 +47,6 @@ The Buildings download remains a separate flat footprint SVG aligned with the ot
 
 In **3D terrain**, orbit and zoom to compose the drawing, then select **Download 3D SVG**. It uses the current camera, framing, height scale, and visible pen layers. The viewport fits inside the selected paper dimensions without stretching. Terrain and enabled buildings hide lines behind them. Building outlines, streets, water, and major and minor contours are exported as separate named SVG layers when visible.
 
+Within each SVG layer, connected visible segments are joined into continuous strokes. The export then orders and reverses strokes to reduce pen-up travel from the top-left of the page. Occlusion gaps remain separate pen moves.
+
 The top-bar download and individual pen-layer downloads continue to export the flat map, including the separate building footprints.
