@@ -19,8 +19,14 @@ Toggle either pen layer in the preview. **Download layered SVG** includes the vi
 
 OpenFreeMap serves OpenStreetMap-derived vector tiles using the OpenMapTiles schema. OpenStreetMap raster tiles are used in the area picker, and Photon powers optional place search. Live generation requires internet access. Roads follow the detail present in the selected tile zoom, and water is represented by waterways and outlines. Preserve [OpenStreetMap attribution](https://www.openstreetmap.org/copyright) when sharing maps. Source credits are also embedded in every SVG.
 
-The code separates geographic acquisition from plot geometry and SVG serialization. This lets a future terrain module reuse area selection and the layer export pipeline.
+The 2D and 3D views share the selected area and geographic linework. SVG serialization runs separately so camera and elevation settings leave the plot geometry intact.
 
 ## GitHub Pages
 
 The Pages workflow builds the site on pushes to `main` and can also run manually. Set **Settings → Pages → Source** to **GitHub Actions** in the repository. The build uses relative asset URLs so it works under a repository subpath.
+
+## 3D terrain
+
+Select **3D terrain** to load Mapzen Terrarium elevation for the generated area. Drag to orbit, scroll or pinch to zoom, and use the height scale to make subtle relief easier to see. Streets and water follow the terrain surface and use the same layer visibility and colors as the 2D preview.
+
+SVG downloads remain flat, registered pen-plotting drawings in either preview mode. The 3D view needs WebGL and an internet connection to load [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).

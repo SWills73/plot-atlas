@@ -85,3 +85,26 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
   .top-label { display: none; }
   .plot-view { padding: 15px; }
 }
+.terrain-view, #terrain-canvas { position: absolute; inset: 0; }
+.terrain-view { overflow: hidden; }
+#terrain-canvas canvas { display: block; touch-action: none; }
+.terrain-toolbar, .terrain-caption {
+  position: absolute;
+  background: #fffef6;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .55rem .75rem;
+  font-size: .78rem;
+}
+.terrain-toolbar { top: 12px; left: 12px; display: flex; align-items: center; gap: .7rem; }
+.terrain-toolbar label { display: flex; align-items: center; gap: .45rem; }
+.terrain-toolbar input { width: min(18vw, 100px); accent-color: var(--accent); }
+.terrain-toolbar output { min-width: 2.2em; }
+.terrain-caption { bottom: 12px; left: 12px; right: 12px; width: fit-content; color: var(--quiet); pointer-events: none; }
+.terrain-caption p { margin: 0 0 .25rem; color: #21332f; }
+.terrain-caption a { color: inherit; pointer-events: auto; }
+@media (max-width: 440px) {
+  .bench-bar { align-items: flex-start; flex-direction: column; }
+  .views { align-self: stretch; display: flex; }
+  .views button { flex: 1; }
+}

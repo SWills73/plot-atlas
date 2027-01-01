@@ -48,13 +48,25 @@
       <div class="bench-bar">
         <div class="drawing-name"><strong id="place">Amsterdam</strong><small id="dimensions">180 × 180 mm</small></div>
         <div class="views" aria-label="Workspace view">
-          <button id="show-plot" aria-pressed="true">Plot preview</button>
+          <button id="show-plot" aria-pressed="true">2D plot</button>
+          <button id="show-terrain" aria-pressed="false">3D terrain</button>
           <button id="show-map" aria-pressed="false">Area picker</button>
         </div>
       </div>
       <div class="canvas">
         <div class="plot-view" id="plot-view">
           <div class="paper" id="paper"><p>Loading the Amsterdam example…</p></div>
+        </div>
+        <div class="terrain-view" id="terrain-view" hidden>
+          <div id="terrain-canvas"></div>
+          <div class="terrain-toolbar">
+            <label>Height scale <input type="range" id="height-scale" min="1" max="8" step="0.5" value="2"> <output id="height-value" for="height-scale">2×</output></label>
+            <button id="reset-terrain" disabled>Reset view</button>
+          </div>
+          <div class="terrain-caption">
+            <p id="terrain-status" role="status"></p>
+            <span>Drag to orbit · Scroll or pinch to zoom · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain elevation credits</a></span>
+          </div>
         </div>
         <div class="picker-view" id="picker-view" hidden>
           <div id="map" aria-label="Interactive area map"></div>

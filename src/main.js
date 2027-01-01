@@ -8,6 +8,7 @@ const byId = id => document.getElementById(id);
 const layers = ['streets', 'water'];
 const areaInputs = ['lat', 'lon', 'area', 'width', 'height'];
 let map, rectangle, drawing, paths, generation, search, applied;
+let viewKind = 'plot', lastPreview = 'plot', terrain, terrainRequest, elevationCache;
 let selectedPlace = 'Amsterdam';
 let coordinateLabel = selectedPlace;
 
@@ -58,11 +59,20 @@ function setCoordinates(lat, lon, name) {
 }
 
 function view(kind) {
+  viewKind = kind;
+  if (kind !== 'map') lastPreview = kind;
   const picker = kind === 'map';
   byId('picker-view').hidden = !picker;
-  byId('plot-view').hidden = picker;
-  byId('show-plot').setAttribute('aria-pressed', String(!picker));
+  byId('plot-view').hidden = kind !== 'plot';
+  byId('terrain-view').hidden = kind !== 'terrain';
+  byId('show-plot').setAttribute('aria-pressed', String(kind === 'plot'));
+  byId('show-terrain').setAttribute('aria-pressed', String(kind === 'terrain'));
   byId('show-map').setAttribute('aria-pressed', String(picker));
+  if (kind === 'terrain') {
+    showTerrain();
+    return;
+  }
+  closeTerrain();
   if (!picker) return;
   if (!map) {
     map = L.map('map', { attributionControl: true, maxBounds: [[-80, -540], [80, 540]], maxBoundsViscosity: 1 });
@@ -99,6 +109,57 @@ function view(kind) {
   } catch { map.setView([52.3705, 4.8951], 12); }
 }
 
+function closeTerrain() {
+  terrainRequest?.abort();
+  terrainRequest = null;
+  terrain?.dispose();
+  terrain = null;
+  byId('reset-terrain').disabled = true;
+}
+
+function updateTerrain() {
+  const exaggeration = Number(byId('height-scale').value);
+  byId('height-value').value = `${exaggeration}×`;
+  terrain?.update({
+    exaggeration,
+    styles: Object.fromEntries(layers.map(layer => [layer, byId(`color-${layer}`).value])),
+    visible: layers.filter(layer => byId(`show-${layer}`).checked)
+  });
+}
+
+async function showTerrain() {
+  if (terrain || terrainRequest) return;
+  const status = byId('terrain-status');
+  if (!drawing) {
+    status.textContent = 'Generate a map to see its terrain.';
+    return;
+  }
+  const source = drawing;
+  const controller = new AbortController();
+  terrainRequest = controller;
+  const timer = setTimeout(() => controller.abort(new Error('Elevation download timed out.')), 20000);
+  status.textContent = 'Loading terrain elevation…';
+  try {
+    const [{ loadElevation }, { openTerrain }] = await Promise.all([
+      import('./elevation.js'), import('./terrain-view.js')
+    ]);
+    const elevation = elevationCache?.source === source ? elevationCache.data : await loadElevation(source.frame, controller.signal);
+    if (terrainRequest !== controller || viewKind !== 'terrain') return;
+    elevationCache = { source, data: elevation };
+    terrain = openTerrain(byId('terrain-canvas'), source, elevation, { reset: byId('reset-terrain') });
+    byId('reset-terrain').disabled = false;
+    status.textContent = `Elevation ${Math.round(terrain.min)} to ${Math.round(terrain.max)} m`;
+    updateTerrain();
+  } catch (error) {
+    if (terrainRequest === controller) {
+      status.textContent = `3D terrain unavailable. ${error.message} Switch to 2D or select 3D terrain to retry.`;
+    }
+  } finally {
+    clearTimeout(timer);
+    if (terrainRequest === controller) terrainRequest = null;
+  }
+}
+
 function redraw() {
   let settings, current = false;
   try {
@@ -108,6 +169,7 @@ function redraw() {
   const visible = layers.filter(layer => byId(`show-${layer}`).checked);
   byId('export').disabled = !current || !visible.some(layer => paths?.[layer].length);
   for (const layer of layers) byId(`save-${layer}`).disabled = !current || !paths?.[layer].length;
+  updateTerrain();
   if (!drawing || !settings) return;
   if (current) {
     paths = plotPaths(drawing, settings.width, settings.height);
@@ -147,12 +209,14 @@ async function generate() {
       if (generation === controller) announce(`Loading map tiles ${done} / ${total}…`);
     });
     if (generation !== controller) return;
+    closeTerrain();
+    elevationCache = null;
     drawing = { ...next, size: { width: request.width, height: request.height } };
     applied = signature(request);
     paths = plotPaths(drawing, request.width, request.height);
     coordinateLabel = selectedPlace;
     byId('place').textContent = coordinateLabel;
-    view('plot');
+    view(lastPreview);
     announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'This area has no streets or water at this detail level.');
   } catch (error) {
     if (generation !== controller) return;
@@ -229,7 +293,9 @@ function download(chosen, suffix) {
 
 byId('generate').addEventListener('click', generate);
 byId('show-plot').addEventListener('click', () => view('plot'));
+byId('show-terrain').addEventListener('click', () => view('terrain'));
 byId('show-map').addEventListener('click', () => view('map'));
+byId('height-scale').addEventListener('input', updateTerrain);
 byId('export').addEventListener('click', () => download(layers.filter(layer => byId(`show-${layer}`).checked), 'layered'));
 for (const layer of layers) {
   byId(`save-${layer}`).addEventListener('click', () => download([layer], layer));
