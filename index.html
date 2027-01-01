@@ -45,6 +45,25 @@
         <div class="layer"><input aria-label="Show trails" class="visibility" type="checkbox" id="show-trails"><input aria-label="Trails ink color" class="swatch" type="color" id="color-trails" value="#526b32"><label for="show-trails">Trails <small id="count-trails"></small></label><button class="mini" id="save-trails" aria-label="Download Trails SVG" title="Download Trails SVG" disabled>↓</button></div>
         <div class="layer"><input aria-label="Show water" class="visibility" type="checkbox" id="show-water" checked><input aria-label="Water ink color" class="swatch" type="color" id="color-water" value="#287b9a"><label for="show-water">Water <small id="count-water"></small></label><button class="mini" id="save-water" aria-label="Download Water SVG" title="Download Water SVG" disabled>↓</button></div>
         <div class="layer"><input aria-label="Show buildings" class="visibility" type="checkbox" id="show-buildings"><input aria-label="Buildings ink color" class="swatch" type="color" id="color-buildings" value="#635268"><label for="show-buildings">Buildings <small id="count-buildings"></small></label><button class="mini" id="save-buildings" aria-label="Download Buildings SVG" title="Download Buildings SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show parks" class="visibility" type="checkbox" id="show-parks"><input aria-label="Parks ink color" class="swatch" type="color" id="color-parks" value="#658241"><label for="show-parks">Parks <small id="count-parks"></small></label><button class="mini" id="save-parks" aria-label="Download Parks SVG" title="Download Parks SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show woodland" class="visibility" type="checkbox" id="show-woodland"><input aria-label="Woodland ink color" class="swatch" type="color" id="color-woodland" value="#2c684f"><label for="show-woodland">Woodland <small id="count-woodland"></small></label><button class="mini" id="save-woodland" aria-label="Download Woodland SVG" title="Download Woodland SVG" disabled>↓</button></div>
+        <details class="hatch-controls">
+          <summary>Hatch settings</summary>
+          <fieldset>
+            <legend>Parks</legend>
+            <label for="spacing-parks">Spacing <output id="spacing-value-parks" for="spacing-parks">2.5 mm</output></label>
+            <input type="range" id="spacing-parks" min="0.5" max="12" step="0.25" value="2.5">
+            <label for="angle-parks">Angle <output id="angle-value-parks" for="angle-parks">35°</output></label>
+            <input type="range" id="angle-parks" min="0" max="179" step="1" value="35">
+          </fieldset>
+          <fieldset>
+            <legend>Woodland</legend>
+            <label for="spacing-woodland">Spacing <output id="spacing-value-woodland" for="spacing-woodland">1.75 mm</output></label>
+            <input type="range" id="spacing-woodland" min="0.5" max="12" step="0.25" value="1.75">
+            <label for="angle-woodland">Angle <output id="angle-value-woodland" for="angle-woodland">145°</output></label>
+            <input type="range" id="angle-woodland" min="0" max="179" step="1" value="145">
+          </fieldset>
+        </details>
         <div class="layer"><input aria-label="Show contours" class="visibility" type="checkbox" id="show-contours"><label for="show-contours">Contours</label><button class="mini" id="save-contours" aria-label="Download all contours SVG" title="Download all contours SVG" disabled>↓</button></div>
         <div class="contour-layers">
           <div class="layer"><input aria-label="Show minor contours" class="visibility" type="checkbox" id="show-contours-minor" checked><input aria-label="Minor contour ink color" class="swatch" type="color" id="color-contours-minor" value="#896344"><label for="show-contours-minor">Minor contours <small id="count-contours-minor"></small></label><button class="mini" id="save-contours-minor" aria-label="Download Minor contours SVG" title="Download Minor contours SVG" disabled>↓</button></div>

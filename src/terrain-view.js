@@ -4,6 +4,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { contourLayers } from './contours.js';
+import { hatchLayers } from './hatching.js';
 import { buildBuildingMesh, buildingColors } from './building-mesh.js';
 
 export function openTerrain(host, drawing, elevation, controls) {
@@ -80,9 +81,11 @@ export function openTerrain(host, drawing, elevation, controls) {
 
   let contourPaths;
   const lineLayers = {};
-  for (const [layer, lift] of Object.entries({ water: .0025, streets: .002, railways: .0021, trails: .0022 })) {
+  const hatchGeometry = new Map();
+  for (const [layer, lift] of Object.entries({ parks: .001, woodland: .0011, water: .0025, streets: .002, railways: .0021, trails: .0022 })) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
+    if (hatchLayers.includes(layer)) hatchGeometry.set(layer, drawing[layer]);
     const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial());
     lines.position.y = lift;
     relief.add(lines);
@@ -131,6 +134,14 @@ export function openTerrain(host, drawing, elevation, controls) {
     render();
   }
   function update({ exaggeration, styles, visible, contours }) {
+    for (const layer of hatchLayers) {
+      if (hatchGeometry.get(layer) === drawing[layer]) continue;
+      const lines = lineLayers[layer];
+      lines.geometry.dispose();
+      lines.geometry = new THREE.BufferGeometry();
+      lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
+      hatchGeometry.set(layer, drawing[layer]);
+    }
     buildings.visible = visible.includes('buildings');
     if (buildings.visible) {
       if (!buildingData) {

@@ -8,6 +8,19 @@ const roadClasses = new Set(['motorway', 'trunk', 'primary', 'secondary', 'terti
 const railClasses = new Set(['rail', 'transit', 'narrow_gauge', 'preserved', 'funicular', 'subway', 'light_rail', 'monorail', 'tram']);
 const trailClasses = new Set(['path', 'track', 'pedestrian', 'footway', 'cycleway', 'steps', 'bridleway']);
 const circumference = 40075017;
+const greenTileLayers = new Set(['park', 'landcover', 'landuse']);
+
+function greenPenLayer(layer, { class: kind, subclass }) {
+  if (layer === 'park' || kind === 'park' || subclass === 'park') return 'parks';
+  if (kind === 'wood' || kind === 'forest' || subclass === 'wood' || subclass === 'forest') return 'woodland';
+  return null;
+}
+
+function rectangle([left, top, right, bottom]) {
+  return [[[left, top], [right, top], [right, bottom], [left, bottom], [left, top]]];
+}
+
+const snap = value => Math.round(value * 1e12) / 1e12;
 
 export function transportationPenLayer({ class: kind, subclass }) {
   if (subclass === 'platform' || subclass === 'corridor') return null;
@@ -79,14 +92,24 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const layers = new VectorTile(new Pbf(bytes)).layers;
   const core = [x / n, y / n, (x + 1) / n, (y + 1) / n];
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
-  const tileBox = [[[core[0], core[1]], [core[2], core[1]], [core[2], core[3]], [core[0], core[3]], [core[0], core[1]]]];
+  const tileBox = rectangle(core.map(snap)), cropBox = rectangle(crop.map(snap));
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
+  const greenAreas = { parks: [], woodland: [] };
   const buildingVolumes = [], bodies = [];
-  for (const layerName of ['transportation', 'waterway', 'water', 'building']) {
+  for (const layerName of ['transportation', 'waterway', 'water', 'building', ...greenTileLayers]) {
     const layer = layers[layerName];
     if (!layer) continue;
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
+      if (greenTileLayers.has(layerName)) {
+        const penLayer = greenPenLayer(layerName, feature.properties);
+        if (penLayer && feature.type === 3) {
+          const parts = classifyRings(feature.loadGeometry()).map(polygon => polygon.map(ring =>
+            ring.map(point => [snap((x + point.x / feature.extent) / n), snap((y + point.y / feature.extent) / n)])));
+          for (const polygon of polygons.intersection(parts, cropBox)) greenAreas[penLayer].push(polygon);
+        }
+        continue;
+      }
       if (layerName === 'building' && feature.type === 3) {
         const rings = feature.loadGeometry();
         const worldRings = new Map();
@@ -114,14 +137,13 @@ function tileOutlines(bytes, { z, x, y }, frame) {
       } else if (layerName === 'water' && feature.type === 3) {
         const geometry = feature.toGeoJSON(x, y, z).geometry;
         const shapes = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-        const projected = shapes.map(shape => shape.map(ring => ring.map(([lon, lat]) => project(lat, lon).map(v => Math.round(v * 1e12) / 1e12))));
-        const snappedBox = tileBox.map(ring => ring.map(p => p.map(v => Math.round(v * 1e12) / 1e12)));
-        const clipped = polygons.intersection(projected, snappedBox);
+        const projected = shapes.map(shape => shape.map(ring => ring.map(([lon, lat]) => project(lat, lon).map(snap))));
+        const clipped = polygons.intersection(projected, tileBox);
         for (const shape of clipped) bodies.push(shape);
       }
     }
   }
-  return { paths, buildingVolumes, bodies };
+  return { paths, buildingVolumes, bodies, greenAreas };
 }
 
 async function read(url, signal) {
@@ -138,6 +160,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
+  const greenAreas = { parks: [], woodland: [] };
   const buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
@@ -151,18 +174,22 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       }
       for (const volume of result.buildingVolumes) buildingVolumes.push(volume);
       for (const polygon of result.bodies) bodies.push(polygon);
+      for (const [layer, shapes] of Object.entries(result.greenAreas)) {
+        for (const shape of shapes) greenAreas[layer].push(shape);
+      }
       progress(++completed, tiles.length);
     }
   }));
   // Join water across tile edges before drawing outlines. Tile boundaries
   // on the outside of the tile plan are artificial and should not plot.
-  if (bodies.length) {
+  const mergedWater = bodies.length ? polygons.union(bodies) : [];
+  if (mergedWater.length) {
     const n = 2 ** tiles[0].z;
     const extent = [
       Math.floor(frame[0] * n) / n, Math.floor(frame[1] * n) / n,
       Math.ceil(frame[2] * n) / n, Math.ceil(frame[3] * n) / n
     ];
-    for (const shape of polygons.union(bodies)) {
+    for (const shape of mergedWater) {
       for (const ring of shape) {
         const inside = extent.map((v, i) => v + (i < 2 ? 2e-12 : -2e-12));
         for (const piece of clipLine(ring, inside)) {
@@ -171,5 +198,10 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       }
     }
   }
-  return { frame, ...paths, buildingVolumes };
+  for (const [layer, shapes] of Object.entries(greenAreas)) {
+    if (!shapes.length) continue;
+    const merged = polygons.union(shapes);
+    greenAreas[layer] = mergedWater.length ? polygons.difference(merged, mergedWater) : merged;
+  }
+  return { frame, ...paths, buildingVolumes, greenAreas };
 }

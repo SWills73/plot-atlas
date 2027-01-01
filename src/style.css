@@ -115,3 +115,9 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
 #contour-status { margin: .2rem 0 0; }
 #contour-status:empty { display: none; }
 .contour-layers { margin: 0 0 .65rem .65rem; padding-left: .55rem; border-left: 1px solid var(--line); }
+.hatch-controls { margin: .3rem 0 .65rem; font-size: .8rem; color: var(--quiet); }
+.hatch-controls summary { cursor: pointer; padding: .35rem 0; }
+.hatch-controls fieldset { margin: .5rem 0; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
+.hatch-controls legend { padding: 0 .25rem; }
+.hatch-controls label { display: flex; justify-content: space-between; }
+.hatch-controls input[type=range] { padding: 0; margin: .15rem 0 .5rem; accent-color: var(--accent); }

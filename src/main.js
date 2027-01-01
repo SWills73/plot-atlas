@@ -4,6 +4,7 @@ import './style.css';
 import { frameFor, loadGeography, unproject } from './geography.js';
 import { inks, makeSvg, plotPaths } from './drawing.js';
 import { contourLayers, traceContours } from './contours.js';
+import { hatchAreas, hatchLayers } from './hatching.js';
 
 const byId = id => document.getElementById(id);
 const layers = Object.keys(inks);
@@ -136,6 +137,21 @@ function updateTerrain() {
   });
 }
 
+function refreshHatches(settings) {
+  drawing.hatchKeys ??= {};
+  const { width, height } = settings;
+  for (const layer of hatchLayers) {
+    const spacing = byId(`spacing-${layer}`).valueAsNumber;
+    const angle = byId(`angle-${layer}`).valueAsNumber;
+    byId(`spacing-value-${layer}`).value = `${spacing} mm`;
+    byId(`angle-value-${layer}`).value = `${angle}°`;
+    const key = `${width},${height},${spacing},${angle}`;
+    if (drawing.hatchKeys[layer] === key) continue;
+    drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, { width, height, spacing, angle });
+    drawing.hatchKeys[layer] = key;
+  }
+}
+
 function elevationFor(source) {
   if (elevationRequest?.source === source) return elevationRequest.promise;
   const controller = new AbortController();
@@ -232,6 +248,7 @@ function redraw() {
   const visible = visibleLayers();
   if (drawing && settings) {
     if (!current) settings = { ...settings, ...drawing.size };
+    refreshHatches(settings);
     paths = plotPaths(drawing, settings.width, settings.height);
     byId('paper').style.setProperty('--paper-ratio', settings.width / settings.height);
     byId('paper').replaceChildren(makeSvg(paths, settings, visible));
@@ -280,6 +297,7 @@ async function generate() {
     elevationRequest = null;
     drawing = { ...next, size: { width: request.width, height: request.height } };
     applied = signature(request);
+    refreshHatches(drawing.size);
     paths = plotPaths(drawing, request.width, request.height);
     coordinateLabel = selectedPlace;
     byId('place').textContent = coordinateLabel;
@@ -422,6 +440,10 @@ for (const layer of layers) {
   byId(`color-${layer}`).addEventListener('input', redraw);
 }
 byId('contour-interval').addEventListener('input', refreshContours);
+for (const layer of hatchLayers) {
+  byId(`spacing-${layer}`).addEventListener('input', redraw);
+  byId(`angle-${layer}`).addEventListener('input', redraw);
+}
 for (const id of areaInputs) {
   byId(id).addEventListener('input', () => {
     if (id === 'lat' || id === 'lon') {

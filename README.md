@@ -17,6 +17,8 @@ Toggle pen layers in the preview. **Download layered SVG** includes the visible 
 
 Enable **Railways** for mapped tracks such as rail and tram lines, and **Trails** for paths, tracks, footways, and cycleways. Both follow the ground surface in 3D and can export separately or with other enabled pen layers.
 
+Enable **Parks** or **Woodland**, then open **Hatch settings** to adjust the spacing in paper millimetres and the angle for each independently. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where parks and woodland overlap, enabling both plots both patterns.
+
 ## Map data
 
 OpenFreeMap serves OpenStreetMap-derived vector tiles using the OpenMapTiles schema. OpenStreetMap raster tiles are used in the area picker, and Photon powers optional place search. Live generation requires internet access. Roads follow the detail present in the selected tile zoom, and water is represented by waterways and outlines. Preserve [OpenStreetMap attribution](https://www.openstreetmap.org/copyright) when sharing maps. Source credits are also embedded in every SVG.
