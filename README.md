@@ -54,3 +54,9 @@ In **3D terrain**, orbit and zoom to compose the drawing, then select **Download
 Within each SVG layer, connected visible segments are joined into continuous strokes. The export then orders and reverses strokes to reduce pen-up travel from the top-left of the page. Occlusion gaps remain separate pen moves.
 
 The top-bar download and individual pen-layer downloads continue to export the flat map, including the separate building footprints.
+
+## Summit markers and place names
+
+Enable **Summit markers** or **Place names** under **Pen layers**. Summit triangles can carry a name and elevation in metres. Both layers use single-stroke vector lettering, and labels are spaced to reduce overlap. The lettering supports Latin names and common accents, with a tile-provided Latin or English name as a fallback when available.
+
+Use the individual arrows for flat SVGs. In **3D terrain**, markers stay anchored to the terrain while lettering faces the camera. Labels anchored behind ridges are hidden as a unit so the visible ones stay readable. **Download 3D SVG** includes both projected annotation layers.

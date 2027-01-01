@@ -5,6 +5,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { contourLayers } from './contours.js';
 import { hatchLayers } from './hatching.js';
+import { annotationLayers, layoutAnnotations } from './annotations.js';
 import { buildBuildingMesh, buildingColors } from './building-mesh.js';
 
 export function openTerrain(host, drawing, elevation, controls) {
@@ -99,6 +100,13 @@ export function openTerrain(host, drawing, elevation, controls) {
     relief.add(lines);
     lineLayers[layer] = lines;
   }
+  for (const layer of annotationLayers) {
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ depthTest: false, depthWrite: false }));
+    lines.visible = false;
+    lines.renderOrder = 2;
+    relief.add(lines);
+    lineLayers[layer] = lines;
+  }
 
   const buildings = new THREE.Group();
   relief.add(buildings);
@@ -106,7 +114,64 @@ export function openTerrain(host, drawing, elevation, controls) {
   const range = (max - min) * elevationUnits;
   let center = range / 2;
   const direction = new THREE.Vector3(), viewport = new THREE.Vector2();
-  function render() { renderer.render(scene, camera); }
+  const labelMatrix = new THREE.Matrix4(), previousLabelMatrix = new THREE.Matrix4(), inverseLabels = new THREE.Matrix4();
+  const labelPoint = new THREE.Vector3(), labelRay = new THREE.Vector3();
+  let labelKey = '';
+  function renderLabels() {
+    const active = annotationLayers.filter(layer => lineLayers[layer].visible);
+    if (!active.length) return;
+    camera.updateMatrixWorld();
+    relief.updateWorldMatrix(true, false);
+    labelMatrix.copy(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(relief.matrixWorld);
+    const aspect = (camera.right - camera.left) / (camera.top - camera.bottom);
+    const paper = drawing.annotationSize;
+    const viewHeight = Math.min(paper.height, paper.width / aspect), viewWidth = viewHeight * aspect;
+    const key = `${active.join(',')}:${viewWidth}:${viewHeight}`;
+    if (key === labelKey && labelMatrix.equals(previousLabelMatrix)) return;
+    labelKey = key;
+    previousLabelMatrix.copy(labelMatrix);
+    inverseLabels.copy(labelMatrix).invert();
+    labelRay.set(0, 0, -1).transformDirection(inverseLabels);
+    const du = labelRay.x / width, dv = labelRay.z / depth;
+    const step = .4 / (grid * Math.max(Math.abs(du), Math.abs(dv)));
+    const annotations = layoutAnnotations(drawing.annotations, viewWidth, viewHeight, ([x, y]) => {
+      const u = (x - west) / (east - west), v = (y - north) / (south - north);
+      const altitude = ground(u, v);
+      const anchor = labelPoint.set((u - .5) * width, altitude, (v - .5) * depth).applyMatrix4(labelMatrix);
+      if (Math.abs(anchor.x) > 1 || Math.abs(anchor.y) > 1 || Math.abs(anchor.z) > 1) return null;
+      // Treat lettering as a complete annotation: hide it when its anchor
+      // is behind terrain instead of masking individual glyph strokes.
+      if (Number.isFinite(step)) {
+        for (let t = step / 2; ; t += step) {
+          const s = u + du * t, r = v + dv * t;
+          if (s < 0 || s > 1 || r < 0 || r > 1) break;
+          if (ground(s, r) > altitude + labelRay.y * t + .00002) return null;
+        }
+      }
+      return [(anchor.x + 1) * viewWidth / 2, (1 - anchor.y) * viewHeight / 2, anchor.z];
+    }, active);
+    for (const layer of active) {
+      const points = [];
+      for (const { strokes, depth: z } of annotations[layer]) {
+        for (const stroke of strokes) {
+          for (let i = 1; i < stroke.length; i++) {
+            for (const [x, y] of [stroke[i - 1], stroke[i]]) {
+              const point = labelPoint.set(x * 2 / viewWidth - 1, 1 - y * 2 / viewHeight, z).applyMatrix4(inverseLabels);
+              points.push(point.x, point.y, point.z);
+            }
+          }
+        }
+      }
+      const lines = lineLayers[layer];
+      lines.geometry.dispose();
+      lines.geometry = new THREE.BufferGeometry();
+      lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    }
+  }
+  function render() {
+    renderLabels();
+    renderer.render(scene, camera);
+  }
   function reset() {
     camera.position.set(.95, center + .88, 1.16);
     orbit.target.set(0, center, 0);
@@ -200,7 +265,7 @@ export function openTerrain(host, drawing, elevation, controls) {
       const attributes = object.geometry.attributes;
       const points = attributes.position && !contourLayers.includes(layer)
         ? attributes.position.array : attributes.instanceStart?.data.array;
-      if (points?.length) lines.push({ layer, positions: points.slice(), offset: object.position.y });
+      if (points?.length) lines.push({ layer, positions: points.slice(), offset: object.position.y, overlay: annotationLayers.includes(layer) });
     }
     if (buildings.visible && buildingData?.edges.length) {
       for (const building of Object.values(buildingData.meshes)) {

@@ -9,6 +9,7 @@ const railClasses = new Set(['rail', 'transit', 'narrow_gauge', 'preserved', 'fu
 const trailClasses = new Set(['path', 'track', 'pedestrian', 'footway', 'cycleway', 'steps', 'bridleway']);
 const circumference = 40075017;
 const greenTileLayers = new Set(['park', 'landcover', 'landuse']);
+const pointLayers = { mountain_peak: 'summits', place: 'places' };
 
 function greenPenLayer(layer, { class: kind, subclass }) {
   if (layer === 'park' || kind === 'park' || subclass === 'park') return 'parks';
@@ -95,12 +96,26 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const tileBox = rectangle(core.map(snap)), cropBox = rectangle(crop.map(snap));
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
   const greenAreas = { parks: [], woodland: [] };
+  const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
-  for (const layerName of ['transportation', 'waterway', 'water', 'building', ...greenTileLayers]) {
+  for (const layerName of ['transportation', 'waterway', 'water', 'building', ...greenTileLayers, ...Object.keys(pointLayers)]) {
     const layer = layers[layerName];
     if (!layer) continue;
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
+      if (Object.hasOwn(pointLayers, layerName)) {
+        const { class: kind, ele, rank } = feature.properties;
+        if (feature.type !== 1 || (layerName === 'mountain_peak' && kind !== 'peak' && kind !== 'volcano')) continue;
+        const names = ['name', 'name:latin', 'name_en', 'name:en', 'name_int']
+          .map(key => feature.properties[key]).filter(value => typeof value === 'string' && value.trim());
+        for (const [point] of feature.loadGeometry()) {
+          const px = (x + point.x / feature.extent) / n, py = (y + point.y / feature.extent) / n;
+          if (px >= crop[0] && px < crop[2] && py >= crop[1] && py < crop[3]) {
+            annotations[pointLayers[layerName]].push({ point: [px, py], names, rank: Number(rank), elevation: ele == null ? NaN : Number(ele) });
+          }
+        }
+        continue;
+      }
       if (greenTileLayers.has(layerName)) {
         const penLayer = greenPenLayer(layerName, feature.properties);
         if (penLayer && feature.type === 3) {
@@ -143,7 +158,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
       }
     }
   }
-  return { paths, buildingVolumes, bodies, greenAreas };
+  return { paths, buildingVolumes, bodies, greenAreas, annotations };
 }
 
 async function read(url, signal) {
@@ -161,6 +176,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
   const greenAreas = { parks: [], woodland: [] };
+  const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
@@ -176,6 +192,9 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       for (const polygon of result.bodies) bodies.push(polygon);
       for (const [layer, shapes] of Object.entries(result.greenAreas)) {
         for (const shape of shapes) greenAreas[layer].push(shape);
+      }
+      for (const [layer, items] of Object.entries(result.annotations)) {
+        for (const item of items) annotations[layer].push(item);
       }
       progress(++completed, tiles.length);
     }
@@ -203,5 +222,5 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     const merged = polygons.union(shapes);
     greenAreas[layer] = mergedWater.length ? polygons.difference(merged, mergedWater) : merged;
   }
-  return { frame, ...paths, buildingVolumes, greenAreas };
+  return { frame, ...paths, buildingVolumes, greenAreas, annotations };
 }

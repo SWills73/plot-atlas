@@ -71,6 +71,8 @@
         </div>
         <label>Contour interval (m)<input id="contour-interval" type="number" min="1" max="10000" step="1" value="25" disabled></label>
         <p id="contour-status" role="status"></p>
+        <div class="layer"><input aria-label="Show summit markers" class="visibility" type="checkbox" id="show-summits"><input aria-label="Summit markers ink color" class="swatch" type="color" id="color-summits" value="#a14a32"><label for="show-summits">Summit markers <small id="count-summits"></small></label><button class="mini" id="save-summits" aria-label="Download Summit markers SVG" title="Download Summit markers SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show place names" class="visibility" type="checkbox" id="show-places"><input aria-label="Place names ink color" class="swatch" type="color" id="color-places" value="#30343d"><label for="show-places">Place names <small id="count-places"></small></label><button class="mini" id="save-places" aria-label="Download Place names SVG" title="Download Place names SVG" disabled>↓</button></div>
       </section>
     </aside>
     <section class="workbench" aria-label="Map workspace">

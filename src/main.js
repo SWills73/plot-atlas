@@ -5,6 +5,7 @@ import { frameFor, loadGeography, unproject } from './geography.js';
 import { inks, makeSvg, plotPaths } from './drawing.js';
 import { contourLayers, traceContours } from './contours.js';
 import { hatchAreas, hatchLayers } from './hatching.js';
+import { flatAnnotations } from './annotations.js';
 
 const byId = id => document.getElementById(id);
 const layers = Object.keys(inks);
@@ -152,6 +153,12 @@ function refreshHatches(settings) {
   }
 }
 
+function refreshAnnotations({ width, height }) {
+  if (drawing.annotationSize?.width === width && drawing.annotationSize.height === height) return;
+  drawing.annotationSize = { width, height };
+  Object.assign(drawing, flatAnnotations(drawing.annotations, drawing.frame, drawing.annotationSize));
+}
+
 function elevationFor(source) {
   if (elevationRequest?.source === source) return elevationRequest.promise;
   const controller = new AbortController();
@@ -249,6 +256,7 @@ function redraw() {
   if (drawing && settings) {
     if (!current) settings = { ...settings, ...drawing.size };
     refreshHatches(settings);
+    refreshAnnotations(settings);
     paths = plotPaths(drawing, settings.width, settings.height);
     byId('paper').style.setProperty('--paper-ratio', settings.width / settings.height);
     byId('paper').replaceChildren(makeSvg(paths, settings, visible));
@@ -298,6 +306,7 @@ async function generate() {
     drawing = { ...next, size: { width: request.width, height: request.height } };
     applied = signature(request);
     refreshHatches(drawing.size);
+    refreshAnnotations(drawing.size);
     paths = plotPaths(drawing, request.width, request.height);
     coordinateLabel = selectedPlace;
     byId('place').textContent = coordinateLabel;

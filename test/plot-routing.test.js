@@ -44,3 +44,13 @@ test('does not connect unrelated endpoints that overlap in the projection', () =
   const strokes = project([], [-.5, 0, 0, 0, 0, 0, 0, 0, .3, .5, 0, .3]);
   assert.equal(strokes.length, 2);
 });
+
+test('keeps a camera-facing label whole after its anchor is selected', () => {
+  const blocker = { positions: [-.25, -.25, 0, .25, -.25, 0, .25, .25, 0, -.25, .25, 0], indices: [0, 1, 2, 0, 2, 3] };
+  const positions = [-.5, 0, .5, .5, 0, .5];
+  const { places, streets } = projectPlot({ matrix: identity, aspect: 1, width: 100, height: 100,
+    surfaces: [blocker], lines: [{ layer: 'places', positions, overlay: true }, { layer: 'streets', positions }] });
+  assert.equal(places.length, 1);
+  assert.deepEqual(places[0].slice(1).split('L').sort(), ['25.00 50.00', '75.00 50.00']);
+  assert.equal(streets.length, 2);
+});

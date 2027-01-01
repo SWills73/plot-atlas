@@ -75,7 +75,7 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
   const scale = Math.min(width / aspect, height) / 2;
   const output = {};
   let stamp = 0;
-  for (const { layer, positions, offset } of lines) {
+  for (const { layer, positions, offset, overlay } of lines) {
     progress(layer);
     const points = project(positions, matrix, offset), visible = [];
     const seen = new Set();
@@ -100,7 +100,7 @@ export function projectPlot({ matrix, surfaces, lines, aspect, width, height }, 
       const hidden = [], interval = [0, 0];
       let fullyHidden = false;
       stamp++;
-      for (let row = cell(minY); row <= cell(maxY) && !fullyHidden; row++) {
+      for (let row = cell(minY); !overlay && row <= cell(maxY) && !fullyHidden; row++) {
         for (let col = cell(minX); col <= cell(maxX) && !fullyHidden; col++) {
           for (const triangle of cells[row * side + col]) {
             if (stamps[triangle.id] === stamp) continue;
