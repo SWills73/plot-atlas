@@ -33,4 +33,10 @@ SVG downloads remain flat, registered pen-plotting drawings in either preview mo
 
 ## Elevation contours
 
-Enable **Contours** under **Pen layers** and set the interval in metres. The default is 25 m. Both previews use the same contour paths, and the Contours download shares the same paper size and origin as Streets and Water. Contour spacing follows the source elevation, independent of the 3D height scale. A wide elevation range may require a larger interval.
+Enable **Contours** under **Pen layers** and set the interval in metres. The default is 25 m. Every fifth level, measured from 0 m, is a major contour. At a 25 m interval, major contours are spaced 125 m apart. Major contours draw at twice the minor stroke width in previews and SVG.
+
+Use the individual toggles and download arrows for **Minor contours** and **Major contours**, or use the **Contours** arrow for an SVG with both as named layers. **Download layered SVG** includes the visible pen layers. All SVGs share the same paper size and origin. Contour spacing follows the source elevation, independent of the 3D height scale. A wide elevation range may require a larger interval.
+
+## Buildings
+
+Enable **Buildings** under **Pen layers** to see building footprints on paper or draped onto the 3D terrain. The Buildings download is a separate SVG aligned with the other layers. Footprints depend on the vector tile detail, so a smaller area can show more buildings.

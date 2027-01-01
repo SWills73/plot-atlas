@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { contourLayers } from './contours.js';
 
 export function openTerrain(host, drawing, elevation, controls) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -54,7 +58,7 @@ export function openTerrain(host, drawing, elevation, controls) {
     return (value - min) * elevationUnits;
   }
 
-  function lineGeometry(paths, subdivide) {
+  function linePositions(paths, subdivide) {
     const segments = [];
     for (const line of paths || []) {
       for (let i = 1; i < line.length; i++) {
@@ -70,22 +74,31 @@ export function openTerrain(host, drawing, elevation, controls) {
         }
       }
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(segments, 3));
-    return geometry;
+    return segments;
   }
 
   let contourPaths;
   const lineLayers = {};
-  for (const layer of ['contours', 'water', 'streets']) {
-    const lines = new THREE.LineSegments(lineGeometry(layer === 'contours' ? undefined : drawing[layer], true), new THREE.LineBasicMaterial());
-    lines.position.y = { contours: .0015, streets: .002, water: .0025 }[layer];
+  for (const layer of ['water', 'streets', 'buildings']) {
+    const geometry = new THREE.BufferGeometry();
+    if (layer !== 'buildings') geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
+    const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial());
+    lines.visible = layer !== 'buildings';
+    lines.position.y = { streets: .002, water: .0025, buildings: .003 }[layer];
+    relief.add(lines);
+    lineLayers[layer] = lines;
+  }
+  for (const layer of contourLayers) {
+    const material = new LineMaterial({ linewidth: layer === 'contours-major' ? 2 : 1 });
+    const lines = new LineSegments2(new LineSegmentsGeometry(), material);
+    lines.visible = false;
+    lines.position.y = .0015;
     relief.add(lines);
     lineLayers[layer] = lines;
   }
 
   const range = (max - min) * elevationUnits;
-  const direction = new THREE.Vector3();
+  const direction = new THREE.Vector3(), viewport = new THREE.Vector2();
   function render() { renderer.render(scene, camera); }
   function reset() {
     const center = range * relief.scale.y / 2;
@@ -110,14 +123,27 @@ export function openTerrain(host, drawing, elevation, controls) {
     camera.bottom = -vertical;
     camera.far = radius * 6;
     camera.updateProjectionMatrix();
-    renderer.setSize(clientWidth, clientHeight);
+    renderer.getSize(viewport);
+    if (viewport.x !== clientWidth || viewport.y !== clientHeight) renderer.setSize(clientWidth, clientHeight);
     render();
   }
   function update({ exaggeration, styles, visible, contours }) {
+    const buildingGeometry = lineLayers.buildings.geometry;
+    if (visible.includes('buildings') && !buildingGeometry.hasAttribute('position')) {
+      buildingGeometry.dispose();
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing.buildings, true), 3));
+      lineLayers.buildings.geometry = geometry;
+    }
     if (contours !== contourPaths) {
       contourPaths = contours;
-      lineLayers.contours.geometry.dispose();
-      lineLayers.contours.geometry = lineGeometry(contours, false);
+      for (const layer of contourLayers) {
+        lineLayers[layer].geometry.dispose();
+        lineLayers[layer].geometry = new LineSegmentsGeometry();
+        if (contours?.[layer].length) {
+          lineLayers[layer].geometry.setPositions(linePositions(contours[layer], false));
+        }
+      }
     }
     if (relief.scale.y !== exaggeration) {
       const offset = range * (exaggeration - relief.scale.y) / 2;
@@ -127,7 +153,7 @@ export function openTerrain(host, drawing, elevation, controls) {
       orbit.update();
     }
     for (const [layer, lines] of Object.entries(lineLayers)) {
-      lines.visible = visible.includes(layer);
+      lines.visible = visible.includes(layer) && (!contourLayers.includes(layer) || Boolean(contours?.[layer].length));
       lines.material.color.set(styles[layer]);
     }
     fit();

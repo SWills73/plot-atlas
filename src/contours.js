@@ -1,3 +1,5 @@
+export const contourLayers = ['contours-minor', 'contours-major'];
+
 // Use the same diagonal as the terrain mesh so the 2D paths also lie on
 // the 3D surface, even in cells with a saddle.
 export function traceContours(frame, { heights, size }, interval) {
@@ -9,8 +11,9 @@ export function traceContours(frame, { heights, size }, interval) {
   const [west, north, east, south] = frame;
   const dx = (east - west) / (size - 1), dy = (south - north) / (size - 1);
   const vertices = Array.from(heights, (_, i) => [west + (i % size) * dx, north + Math.floor(i / size) * dy]);
-  const lines = [];
+  const contours = { 'contours-minor': [], 'contours-major': [] };
   for (let index = first; index <= last; index++) {
+    const lines = contours[index % 5 === 0 ? 'contours-major' : 'contours-minor'];
     const level = index * interval;
     const nodes = new Map();
     function crossing(a, b) {
@@ -60,5 +63,5 @@ export function traceContours(frame, { heights, size }, interval) {
       for (const next of node.links) follow(node, next);
     }
   }
-  return lines;
+  return contours;
 }

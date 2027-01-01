@@ -71,14 +71,14 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const core = [x / n, y / n, (x + 1) / n, (y + 1) / n];
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
   const tileBox = [[[core[0], core[1]], [core[2], core[1]], [core[2], core[3]], [core[0], core[3]], [core[0], core[1]]]];
-  const streets = [], water = [], bodies = [];
-  for (const [layerName, output] of [['transportation', streets], ['waterway', water], ['water', water]]) {
+  const streets = [], water = [], buildings = [], bodies = [];
+  for (const [layerName, output] of [['transportation', streets], ['waterway', water], ['water', water], ['building', buildings]]) {
     const layer = layers[layerName];
     if (!layer) continue;
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
       if (layerName === 'transportation' && !roadClasses.has(feature.properties.class)) continue;
-      if (feature.type === 2) {
+      if (layerName === 'building' ? feature.type === 3 : feature.type === 2) {
         for (const line of feature.loadGeometry()) {
           const points = line.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
           for (const piece of clipLine(points, crop)) output.push(piece);
@@ -93,7 +93,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
       }
     }
   }
-  return { streets, water, bodies };
+  return { streets, water, buildings, bodies };
 }
 
 async function read(url, signal) {
@@ -109,7 +109,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     throw new Error('The map provider did not return a usable tile address.');
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
-  const streets = [], water = [], bodies = [];
+  const streets = [], water = [], buildings = [], bodies = [];
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
     while (next < tiles.length) {
@@ -119,6 +119,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       const result = tileOutlines(bytes, tile, frame);
       for (const line of result.streets) streets.push(line);
       for (const line of result.water) water.push(line);
+      for (const line of result.buildings) buildings.push(line);
       for (const polygon of result.bodies) bodies.push(polygon);
       progress(++completed, tiles.length);
     }
@@ -140,5 +141,5 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       }
     }
   }
-  return { frame, streets, water };
+  return { frame, streets, water, buildings };
 }

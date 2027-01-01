@@ -111,3 +111,4 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
 
 #contour-status { margin: .2rem 0 0; }
 #contour-status:empty { display: none; }
+.contour-layers { margin: 0 0 .65rem .65rem; padding-left: .55rem; border-left: 1px solid var(--line); }

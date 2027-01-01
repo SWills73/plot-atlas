@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { frameFor, loadGeography, unproject } from './geography.js';
 import { inks, makeSvg, plotPaths } from './drawing.js';
-import { traceContours } from './contours.js';
+import { contourLayers, traceContours } from './contours.js';
 
 const byId = id => document.getElementById(id);
 const layers = Object.keys(inks);
@@ -117,6 +117,11 @@ function closeTerrain() {
   byId('reset-terrain').disabled = true;
 }
 
+function visibleLayers() {
+  return layers.filter(layer => byId(`show-${layer}`).checked
+    && (!contourLayers.includes(layer) || byId('show-contours').checked));
+}
+
 function updateTerrain() {
   const exaggeration = Number(byId('height-scale').value);
   byId('height-value').value = `${exaggeration}×`;
@@ -124,7 +129,7 @@ function updateTerrain() {
     exaggeration,
     contours: drawing?.contours,
     styles: Object.fromEntries(layers.map(layer => [layer, byId(`color-${layer}`).value])),
-    visible: layers.filter(layer => byId(`show-${layer}`).checked)
+    visible: visibleLayers()
   });
 }
 
@@ -158,7 +163,7 @@ async function refreshContours() {
   }
   const interval = input.valueAsNumber;
   if (source.contourInterval === interval && source.contours) {
-    status.textContent = source.contours.length ? '' : 'No contours at this interval.';
+    status.textContent = contourLayers.some(layer => source.contours[layer].length) ? '' : 'No contours at this interval.';
     redraw();
     return;
   }
@@ -176,7 +181,7 @@ async function refreshContours() {
     if (!stillSelected()) return;
     source.contours = traceContours(source.frame, elevation, interval);
     source.contourInterval = interval;
-    status.textContent = source.contours.length ? '' : 'No contours at this interval.';
+    status.textContent = contourLayers.some(layer => source.contours[layer].length) ? '' : 'No contours at this interval.';
   } catch (error) {
     if (!stillSelected()) return;
     status.textContent = `Contours unavailable. ${error.message}`;
@@ -219,7 +224,7 @@ function redraw() {
     settings = page();
     current = Boolean(drawing && applied === signature(area()) && !generation);
   } catch { /* Invalid editing fields temporarily disable export. */ }
-  const visible = layers.filter(layer => byId(`show-${layer}`).checked);
+  const visible = visibleLayers();
   if (drawing && settings) {
     if (!current) settings = { ...settings, ...drawing.size };
     paths = plotPaths(drawing, settings.width, settings.height);
@@ -230,10 +235,12 @@ function redraw() {
     const total = visible.reduce((sum, layer) => sum + paths[layer].length, 0);
     byId('path-count').textContent = `${total.toLocaleString()} visible paths`;
   }
-  const waitingForContours = visible.includes('contours') && !drawing?.contours;
-  byId('contour-credit').hidden = !visible.includes('contours') || !paths?.contours.length;
+  const visibleContours = visible.filter(layer => contourLayers.includes(layer));
+  const waitingForContours = visibleContours.length > 0 && !drawing?.contours;
+  byId('contour-credit').hidden = !visibleContours.some(layer => paths?.[layer].length);
   byId('export').disabled = !current || waitingForContours || !visible.some(layer => paths?.[layer].length);
   for (const layer of layers) byId(`save-${layer}`).disabled = !current || !paths?.[layer].length;
+  byId('save-contours').disabled = !current || !contourLayers.some(layer => paths?.[layer].length);
   updateTerrain();
 }
 
@@ -271,7 +278,7 @@ async function generate() {
     coordinateLabel = selectedPlace;
     byId('place').textContent = coordinateLabel;
     view(lastPreview);
-    announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'This area has no streets or water at this detail level.');
+    announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'This area has no streets, water, or buildings at this detail level.');
     refreshContours();
   } catch (error) {
     if (generation !== controller) return;
@@ -351,10 +358,12 @@ byId('show-plot').addEventListener('click', () => view('plot'));
 byId('show-terrain').addEventListener('click', () => view('terrain'));
 byId('show-map').addEventListener('click', () => view('map'));
 byId('height-scale').addEventListener('input', updateTerrain);
-byId('export').addEventListener('click', () => download(layers.filter(layer => byId(`show-${layer}`).checked), 'layered'));
+byId('export').addEventListener('click', () => download(visibleLayers(), 'layered'));
+byId('show-contours').addEventListener('change', refreshContours);
+byId('save-contours').addEventListener('click', () => download(contourLayers, 'contours'));
 for (const layer of layers) {
   byId(`save-${layer}`).addEventListener('click', () => download([layer], layer));
-  byId(`show-${layer}`).addEventListener('change', layer === 'contours' ? refreshContours : redraw);
+  byId(`show-${layer}`).addEventListener('change', redraw);
   byId(`color-${layer}`).addEventListener('input', redraw);
 }
 byId('contour-interval').addEventListener('input', refreshContours);
