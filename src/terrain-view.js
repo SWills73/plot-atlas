@@ -4,6 +4,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { contourLayers } from './contours.js';
+import { buildBuildingMesh, buildingColors } from './building-mesh.js';
 
 export function openTerrain(host, drawing, elevation, controls) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -79,12 +80,11 @@ export function openTerrain(host, drawing, elevation, controls) {
 
   let contourPaths;
   const lineLayers = {};
-  for (const layer of ['water', 'streets', 'buildings']) {
+  for (const layer of ['water', 'streets']) {
     const geometry = new THREE.BufferGeometry();
-    if (layer !== 'buildings') geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
     const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial());
-    lines.visible = layer !== 'buildings';
-    lines.position.y = { streets: .002, water: .0025, buildings: .003 }[layer];
+    lines.position.y = layer === 'water' ? .0025 : .002;
     relief.add(lines);
     lineLayers[layer] = lines;
   }
@@ -97,11 +97,14 @@ export function openTerrain(host, drawing, elevation, controls) {
     lineLayers[layer] = lines;
   }
 
+  const buildings = new THREE.Group();
+  relief.add(buildings);
+  let buildingData;
   const range = (max - min) * elevationUnits;
+  let center = range / 2;
   const direction = new THREE.Vector3(), viewport = new THREE.Vector2();
   function render() { renderer.render(scene, camera); }
   function reset() {
-    const center = range * relief.scale.y / 2;
     camera.position.set(.95, center + .88, 1.16);
     orbit.target.set(0, center, 0);
     camera.zoom = 1;
@@ -113,7 +116,7 @@ export function openTerrain(host, drawing, elevation, controls) {
     const { clientWidth, clientHeight } = host;
     if (!clientWidth || !clientHeight) return;
     const aspect = clientWidth / clientHeight;
-    const radius = Math.max(.68, Math.hypot(width, depth, range * relief.scale.y) * .55);
+    const radius = Math.max(.68, Math.hypot(width, depth, center * 2) * .55);
     const vertical = radius / Math.min(1, aspect);
     direction.subVectors(camera.position, orbit.target).setLength(radius * 3);
     camera.position.copy(orbit.target).add(direction);
@@ -128,13 +131,23 @@ export function openTerrain(host, drawing, elevation, controls) {
     render();
   }
   function update({ exaggeration, styles, visible, contours }) {
-    const buildingGeometry = lineLayers.buildings.geometry;
-    if (visible.includes('buildings') && !buildingGeometry.hasAttribute('position')) {
-      buildingGeometry.dispose();
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing.buildings, true), 3));
-      lineLayers.buildings.geometry = geometry;
+    buildings.visible = visible.includes('buildings');
+    if (buildings.visible) {
+      if (!buildingData) {
+        buildingData = buildBuildingMesh(drawing.buildingVolumes, drawing.frame, (x, y) => {
+          const u = (x - west) / (east - west), v = (y - north) / (south - north);
+          return { east: (u - .5) * width, south: (v - .5) * depth, ground: ground(u, v) };
+        }, elevationUnits);
+        for (const mesh of Object.values(buildingData.meshes)) buildings.add(mesh);
+      }
+      for (const [kind, color] of Object.entries(buildingColors(styles.buildings))) {
+        buildingData.meshes[kind]?.material.color.copy(color);
+        const entry = controls.legend.querySelector(`[data-height-kind="${kind}"]`);
+        entry.style.setProperty('--building-ink', `#${color.getHexString()}`);
+        entry.hidden = !buildingData.meshes[kind];
+      }
     }
+    controls.legend.hidden = !buildings.visible || !buildings.children.length;
     if (contours !== contourPaths) {
       contourPaths = contours;
       for (const layer of contourLayers) {
@@ -145,8 +158,10 @@ export function openTerrain(host, drawing, elevation, controls) {
         }
       }
     }
-    if (relief.scale.y !== exaggeration) {
-      const offset = range * (exaggeration - relief.scale.y) / 2;
+    const nextCenter = Math.max(range, buildings.visible ? buildingData.peak : 0) * exaggeration / 2;
+    if (center !== nextCenter || relief.scale.y !== exaggeration) {
+      const offset = nextCenter - center;
+      center = nextCenter;
       orbit.target.y += offset;
       camera.position.y += offset;
       relief.scale.y = exaggeration;

@@ -1,4 +1,4 @@
-import { VectorTile } from '@mapbox/vector-tile';
+import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import polygons from 'polygon-clipping';
 
@@ -71,14 +71,31 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const core = [x / n, y / n, (x + 1) / n, (y + 1) / n];
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
   const tileBox = [[[core[0], core[1]], [core[2], core[1]], [core[2], core[3]], [core[0], core[3]], [core[0], core[1]]]];
-  const streets = [], water = [], buildings = [], bodies = [];
+  const streets = [], water = [], buildings = [], buildingVolumes = [], bodies = [];
   for (const [layerName, output] of [['transportation', streets], ['waterway', water], ['water', water], ['building', buildings]]) {
     const layer = layers[layerName];
     if (!layer) continue;
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
       if (layerName === 'transportation' && !roadClasses.has(feature.properties.class)) continue;
-      if (layerName === 'building' ? feature.type === 3 : feature.type === 2) {
+      if (layerName === 'building' && feature.type === 3) {
+        const rings = feature.loadGeometry();
+        const worldRings = new Map();
+        for (const ring of rings) {
+          const points = ring.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
+          worldRings.set(ring, points);
+          for (const piece of clipLine(points, crop)) buildings.push(piece);
+        }
+        const { render_height, render_min_height, hide_3d } = feature.properties;
+        if (![true, 1, 'true', '1'].includes(hide_3d)) {
+          for (const polygon of classifyRings(rings)) {
+            const outline = worldRings.get(polygon[0]);
+            const overlaps = crop.every((edge, side) => outline.some(point =>
+              side < 2 ? point[side] >= edge : point[side - 2] <= edge));
+            if (overlaps) buildingVolumes.push({ rings: polygon.map(ring => worldRings.get(ring)), crop, render_height, render_min_height });
+          }
+        }
+      } else if (feature.type === 2 && layerName !== 'building') {
         for (const line of feature.loadGeometry()) {
           const points = line.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
           for (const piece of clipLine(points, crop)) output.push(piece);
@@ -93,7 +110,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
       }
     }
   }
-  return { streets, water, buildings, bodies };
+  return { streets, water, buildings, buildingVolumes, bodies };
 }
 
 async function read(url, signal) {
@@ -109,7 +126,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     throw new Error('The map provider did not return a usable tile address.');
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
-  const streets = [], water = [], buildings = [], bodies = [];
+  const streets = [], water = [], buildings = [], buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
     while (next < tiles.length) {
@@ -120,6 +137,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       for (const line of result.streets) streets.push(line);
       for (const line of result.water) water.push(line);
       for (const line of result.buildings) buildings.push(line);
+      for (const volume of result.buildingVolumes) buildingVolumes.push(volume);
       for (const polygon of result.bodies) bodies.push(polygon);
       progress(++completed, tiles.length);
     }
@@ -141,5 +159,5 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       }
     }
   }
-  return { frame, streets, water, buildings };
+  return { frame, streets, water, buildings, buildingVolumes };
 }

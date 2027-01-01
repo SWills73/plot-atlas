@@ -39,4 +39,6 @@ Use the individual toggles and download arrows for **Minor contours** and **Majo
 
 ## Buildings
 
-Enable **Buildings** under **Pen layers** to see building footprints on paper or draped onto the 3D terrain. The Buildings download is a separate SVG aligned with the other layers. Footprints depend on the vector tile detail, so a smaller area can show more buildings.
+Enable **Buildings** under **Pen layers** to see footprints in 2D and flat-roofed building volumes in 3D. The 3D view uses the tile's height and minimum height in metres, including provider estimates from floor counts. Missing heights use a 5 m fallback. The tiles do not distinguish their own 5 m default from a mapped 5 m value, so both share the fallback color. Set **Height scale** to 1× to view building and terrain heights without exaggeration.
+
+The Buildings download remains a separate flat footprint SVG aligned with the other pen layers. Footprint detail depends on the vector tile zoom.

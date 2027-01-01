@@ -115,6 +115,7 @@ function closeTerrain() {
   terrain?.dispose();
   terrain = null;
   byId('reset-terrain').disabled = true;
+  byId('building-height-legend').hidden = true;
 }
 
 function visibleLayers() {
@@ -205,7 +206,9 @@ async function showTerrain() {
       elevationFor(source), import('./terrain-view.js')
     ]);
     if (terrainRequest !== request || viewKind !== 'terrain') return;
-    terrain = openTerrain(byId('terrain-canvas'), source, elevation, { reset: byId('reset-terrain') });
+    terrain = openTerrain(byId('terrain-canvas'), source, elevation, {
+      reset: byId('reset-terrain'), legend: byId('building-height-legend')
+    });
     byId('reset-terrain').disabled = false;
     status.textContent = `Elevation ${Math.round(terrain.min)} to ${Math.round(terrain.max)} m`;
     updateTerrain();
