@@ -20,3 +20,21 @@ test('uses paper millimetres and the requested angle on a rectangular page', () 
   const positions = lines.map(([start]) => start[0] * 200).sort((a, b) => a - b);
   assert.ok(Math.abs(positions[1] - positions[0] - 20) < 1e-10);
 });
+
+test('crosshatch adds a perpendicular pass and both passes respect holes', () => {
+  const areas = [[square, hole]], settings = { width: 100, height: 100, spacing: 20, angle: 0 };
+  const cross = hatchAreas(areas, frame, { ...settings, pattern: 'cross' });
+  const first = hatchAreas(areas, frame, settings);
+  const second = hatchAreas(areas, frame, { ...settings, angle: 90 });
+  assert.deepEqual(cross, [...first, ...second]);
+  assert.equal(cross.filter(([a, b]) => Math.abs(a[0] - .5) < 1e-10 && Math.abs(b[0] - .5) < 1e-10).length, 2);
+});
+
+test('outline mode retains holes and skips edges introduced by the crop', () => {
+  const outer = [[.1, 0], [.8, 0], [.8, .9], [.1, .9], [.1, 0]];
+  const settings = { pattern: 'outline' };
+  assert.deepEqual(hatchAreas([[outer, hole]], frame, settings), [
+    [[.8, 0], [.8, .9], [.1, .9], [.1, 0]], hole
+  ]);
+  assert.deepEqual(hatchAreas([[square]], frame, settings), []);
+});

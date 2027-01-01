@@ -51,6 +51,12 @@
           <summary>Hatch settings</summary>
           <fieldset>
             <legend>Parks</legend>
+            <label for="pattern-parks">Fill pattern</label>
+            <select id="pattern-parks">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
             <label for="spacing-parks">Spacing <output id="spacing-value-parks" for="spacing-parks">2.5 mm</output></label>
             <input type="range" id="spacing-parks" min="0.5" max="12" step="0.25" value="2.5">
             <label for="angle-parks">Angle <output id="angle-value-parks" for="angle-parks">35°</output></label>
@@ -58,6 +64,12 @@
           </fieldset>
           <fieldset>
             <legend>Woodland</legend>
+            <label for="pattern-woodland">Fill pattern</label>
+            <select id="pattern-woodland">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
             <label for="spacing-woodland">Spacing <output id="spacing-value-woodland" for="spacing-woodland">1.75 mm</output></label>
             <input type="range" id="spacing-woodland" min="0.5" max="12" step="0.25" value="1.75">
             <label for="angle-woodland">Angle <output id="angle-value-woodland" for="angle-woodland">145°</output></label>

@@ -142,13 +142,15 @@ function refreshHatches(settings) {
   drawing.hatchKeys ??= {};
   const { width, height } = settings;
   for (const layer of hatchLayers) {
-    const spacing = byId(`spacing-${layer}`).valueAsNumber;
-    const angle = byId(`angle-${layer}`).valueAsNumber;
+    const pattern = byId(`pattern-${layer}`).value;
+    const spacingInput = byId(`spacing-${layer}`), angleInput = byId(`angle-${layer}`);
+    const spacing = spacingInput.valueAsNumber, angle = angleInput.valueAsNumber;
+    spacingInput.disabled = angleInput.disabled = pattern === 'outline';
     byId(`spacing-value-${layer}`).value = `${spacing} mm`;
     byId(`angle-value-${layer}`).value = `${angle}°`;
-    const key = `${width},${height},${spacing},${angle}`;
+    const key = `${pattern},${width},${height},${spacing},${angle}`;
     if (drawing.hatchKeys[layer] === key) continue;
-    drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, { width, height, spacing, angle });
+    drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, { width, height, spacing, angle, pattern });
     drawing.hatchKeys[layer] = key;
   }
 }
@@ -450,6 +452,7 @@ for (const layer of layers) {
 }
 byId('contour-interval').addEventListener('input', refreshContours);
 for (const layer of hatchLayers) {
+  byId(`pattern-${layer}`).addEventListener('change', redraw);
   byId(`spacing-${layer}`).addEventListener('input', redraw);
   byId(`angle-${layer}`).addEventListener('input', redraw);
 }

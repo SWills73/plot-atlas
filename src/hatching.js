@@ -1,8 +1,47 @@
 export const hatchLayers = ['parks', 'woodland'];
 
+export function hatchAreas(areas, frame, settings) {
+  if (settings.pattern === 'outline') return areaOutlines(areas, frame);
+  const paths = parallelHatch(areas, frame, settings);
+  if (settings.pattern === 'cross') {
+    for (const stroke of parallelHatch(areas, frame, { ...settings, angle: settings.angle + 90 })) paths.push(stroke);
+  }
+  return paths;
+}
+
+function areaOutlines(areas, frame) {
+  const onFrame = (a, b) => frame.some((edge, side) => {
+    const axis = side % 2;
+    return Math.abs(a[axis] - edge) < 1e-12 && Math.abs(b[axis] - edge) < 1e-12;
+  });
+  const paths = [];
+  for (const polygon of areas) {
+    for (const ring of polygon) {
+      // Start just after a crop edge so a visible run can cross the ring's
+      // original start point without creating an extra pen lift.
+      const cut = ring.findIndex((point, i) => i > 0 && onFrame(ring[i - 1], point));
+      if (cut === -1) {
+        paths.push(ring);
+        continue;
+      }
+      const visible = ring.slice(cut, -1).concat(ring.slice(0, cut));
+      let run = [visible[0]];
+      for (let i = 1; i < visible.length; i++) {
+        if (onFrame(visible[i - 1], visible[i])) {
+          if (run.length > 1) paths.push(run);
+          run = [];
+        }
+        run.push(visible[i]);
+      }
+      if (run.length > 1) paths.push(run);
+    }
+  }
+  return paths;
+}
+
 // Sweep parallel lines across the polygons in paper space, using even–odd
 // crossings to leave holes open. Return world coordinates for both previews.
-export function hatchAreas(areas, frame, { width, height, spacing, angle }) {
+function parallelHatch(areas, frame, { width, height, spacing, angle }) {
   const [west, north, east, south] = frame;
   const dx = east - west, dy = south - north;
   const radians = angle * Math.PI / 180, c = Math.cos(radians), s = Math.sin(radians);

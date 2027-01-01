@@ -120,4 +120,5 @@ input:not([type=color], [type=checkbox]) { display: block; min-width: 0; width: 
 .hatch-controls fieldset { margin: .5rem 0; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
 .hatch-controls legend { padding: 0 .25rem; }
 .hatch-controls label { display: flex; justify-content: space-between; }
+.hatch-controls select { width: 100%; margin: .25rem 0 .55rem; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 4px; background: #fffef6; color: inherit; font: inherit; }
 .hatch-controls input[type=range] { padding: 0; margin: .15rem 0 .5rem; accent-color: var(--accent); }
