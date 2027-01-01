@@ -5,7 +5,16 @@ import polygons from 'polygon-clipping';
 export const tileJSON = 'https://tiles.openfreemap.org/planet/latest';
 export const credit = '© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap';
 const roadClasses = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'living_street', 'residential', 'unclassified']);
+const railClasses = new Set(['rail', 'transit', 'narrow_gauge', 'preserved', 'funicular', 'subway', 'light_rail', 'monorail', 'tram']);
+const trailClasses = new Set(['path', 'track', 'pedestrian', 'footway', 'cycleway', 'steps', 'bridleway']);
 const circumference = 40075017;
+
+export function transportationPenLayer({ class: kind, subclass }) {
+  if (subclass === 'platform' || subclass === 'corridor') return null;
+  if (railClasses.has(kind) || railClasses.has(subclass)) return 'railways';
+  if (trailClasses.has(kind) || trailClasses.has(subclass)) return 'trails';
+  return roadClasses.has(kind) ? 'streets' : null;
+}
 
 export function project(lat, lon) {
   const phi = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180;
@@ -71,20 +80,20 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const core = [x / n, y / n, (x + 1) / n, (y + 1) / n];
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
   const tileBox = [[[core[0], core[1]], [core[2], core[1]], [core[2], core[3]], [core[0], core[3]], [core[0], core[1]]]];
-  const streets = [], water = [], buildings = [], buildingVolumes = [], bodies = [];
-  for (const [layerName, output] of [['transportation', streets], ['waterway', water], ['water', water], ['building', buildings]]) {
+  const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
+  const buildingVolumes = [], bodies = [];
+  for (const layerName of ['transportation', 'waterway', 'water', 'building']) {
     const layer = layers[layerName];
     if (!layer) continue;
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
-      if (layerName === 'transportation' && !roadClasses.has(feature.properties.class)) continue;
       if (layerName === 'building' && feature.type === 3) {
         const rings = feature.loadGeometry();
         const worldRings = new Map();
         for (const ring of rings) {
           const points = ring.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
           worldRings.set(ring, points);
-          for (const piece of clipLine(points, crop)) buildings.push(piece);
+          for (const piece of clipLine(points, crop)) paths.buildings.push(piece);
         }
         const { render_height, render_min_height, hide_3d } = feature.properties;
         if (![true, 1, 'true', '1'].includes(hide_3d)) {
@@ -96,9 +105,11 @@ function tileOutlines(bytes, { z, x, y }, frame) {
           }
         }
       } else if (feature.type === 2 && layerName !== 'building') {
+        const penLayer = layerName === 'transportation' ? transportationPenLayer(feature.properties) : 'water';
+        if (!penLayer) continue;
         for (const line of feature.loadGeometry()) {
           const points = line.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
-          for (const piece of clipLine(points, crop)) output.push(piece);
+          for (const piece of clipLine(points, crop)) paths[penLayer].push(piece);
         }
       } else if (layerName === 'water' && feature.type === 3) {
         const geometry = feature.toGeoJSON(x, y, z).geometry;
@@ -110,7 +121,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
       }
     }
   }
-  return { streets, water, buildings, buildingVolumes, bodies };
+  return { paths, buildingVolumes, bodies };
 }
 
 async function read(url, signal) {
@@ -126,7 +137,8 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     throw new Error('The map provider did not return a usable tile address.');
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
-  const streets = [], water = [], buildings = [], buildingVolumes = [], bodies = [];
+  const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
+  const buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
     while (next < tiles.length) {
@@ -134,9 +146,9 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       const url = template.replace('{z}', tile.z).replace('{x}', tile.wrappedX).replace('{y}', tile.y);
       const bytes = new Uint8Array(await (await read(url, signal)).arrayBuffer());
       const result = tileOutlines(bytes, tile, frame);
-      for (const line of result.streets) streets.push(line);
-      for (const line of result.water) water.push(line);
-      for (const line of result.buildings) buildings.push(line);
+      for (const [layer, lines] of Object.entries(result.paths)) {
+        for (const line of lines) paths[layer].push(line);
+      }
       for (const volume of result.buildingVolumes) buildingVolumes.push(volume);
       for (const polygon of result.bodies) bodies.push(polygon);
       progress(++completed, tiles.length);
@@ -154,10 +166,10 @@ export async function loadGeography(frame, signal, progress = () => {}) {
       for (const ring of shape) {
         const inside = extent.map((v, i) => v + (i < 2 ? 2e-12 : -2e-12));
         for (const piece of clipLine(ring, inside)) {
-          for (const line of clipLine(piece, frame)) water.push(line);
+          for (const line of clipLine(piece, frame)) paths.water.push(line);
         }
       }
     }
   }
-  return { frame, streets, water, buildings, buildingVolumes };
+  return { frame, ...paths, buildingVolumes };
 }

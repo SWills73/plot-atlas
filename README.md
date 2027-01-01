@@ -13,7 +13,9 @@ npm run dev
 
 Open the address printed by Vite. Pick a location by searching, entering latitude and longitude, or moving the frame in **Area picker**. Set the area width and paper size, then select **Generate map**. The paper aspect ratio determines the height of the geographic crop.
 
-Toggle either pen layer in the preview. **Download layered SVG** includes the visible layers as named Inkscape layers. The arrow on each layer downloads it separately at the same physical size and origin, so separate pen passes align in plotting software. Both formats use unfilled paths with dimensions in millimetres.
+Toggle pen layers in the preview. **Download layered SVG** includes the visible layers as named Inkscape layers. The arrow on each layer downloads it separately at the same physical size and origin, so separate pen passes align in plotting software. Both formats use unfilled paths with dimensions in millimetres.
+
+Enable **Railways** for mapped tracks such as rail and tram lines, and **Trails** for paths, tracks, footways, and cycleways. Both follow the ground surface in 3D and can export separately or with other enabled pen layers.
 
 ## Map data
 
@@ -45,7 +47,7 @@ The Buildings download remains a separate flat footprint SVG aligned with the ot
 
 ## Plot the current 3D view
 
-In **3D terrain**, orbit and zoom to compose the drawing, then select **Download 3D SVG**. It uses the current camera, framing, height scale, and visible pen layers. The viewport fits inside the selected paper dimensions without stretching. Terrain and enabled buildings hide lines behind them. Building outlines, streets, water, and major and minor contours are exported as separate named SVG layers when visible.
+In **3D terrain**, orbit and zoom to compose the drawing, then select **Download 3D SVG**. It uses the current camera, framing, height scale, and visible pen layers. The viewport fits inside the selected paper dimensions without stretching. Terrain and enabled buildings hide lines behind them. Building outlines, streets, railways, trails, water, and major and minor contours are exported as separate named SVG layers when visible.
 
 Within each SVG layer, connected visible segments are joined into continuous strokes. The export then orders and reverses strokes to reduce pen-up travel from the top-left of the page. Occlusion gaps remain separate pen moves.
 

@@ -1,8 +1,8 @@
 import { credit } from './geography.js';
 import { contourLayers } from './contours.js';
 
-export const inks = { streets: '#21332f', water: '#287b9a', buildings: '#635268', 'contours-minor': '#896344', 'contours-major': '#896344' };
-const layerLabels = { streets: 'Streets', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours' };
+export const inks = { streets: '#21332f', railways: '#943b4c', trails: '#526b32', water: '#287b9a', buildings: '#635268', 'contours-minor': '#896344', 'contours-major': '#896344' };
+const layerLabels = { streets: 'Streets', railways: 'Railways', trails: 'Trails', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours' };
 const svgNS = 'http://www.w3.org/2000/svg';
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 

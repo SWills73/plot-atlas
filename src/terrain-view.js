@@ -80,11 +80,11 @@ export function openTerrain(host, drawing, elevation, controls) {
 
   let contourPaths;
   const lineLayers = {};
-  for (const layer of ['water', 'streets']) {
+  for (const [layer, lift] of Object.entries({ water: .0025, streets: .002, railways: .0021, trails: .0022 })) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
     const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial());
-    lines.position.y = layer === 'water' ? .0025 : .002;
+    lines.position.y = lift;
     relief.add(lines);
     lineLayers[layer] = lines;
   }

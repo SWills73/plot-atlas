@@ -284,7 +284,7 @@ async function generate() {
     coordinateLabel = selectedPlace;
     byId('place').textContent = coordinateLabel;
     view(lastPreview);
-    announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'This area has no streets, water, or buildings at this detail level.');
+    announce(layers.some(layer => paths[layer].length) ? 'Map ready.' : 'No map features found at this detail level.');
     refreshContours();
   } catch (error) {
     if (generation !== controller) return;
