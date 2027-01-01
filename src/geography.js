@@ -1,0 +1,144 @@
+import { VectorTile } from '@mapbox/vector-tile';
+import Pbf from 'pbf';
+import polygons from 'polygon-clipping';
+
+export const tileJSON = 'https://tiles.openfreemap.org/planet/latest';
+export const credit = '© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap';
+const roadClasses = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'living_street', 'residential', 'unclassified']);
+const circumference = 40075017;
+
+export function project(lat, lon) {
+  const phi = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180;
+  return [(lon + 180) / 360, (1 - Math.asinh(Math.tan(phi)) / Math.PI) / 2];
+}
+
+export function unproject([x, y]) {
+  return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180];
+}
+
+export function frameFor(lat, lon, km, width, height) {
+  const [x, y] = project(lat, lon);
+  const halfWidth = km * 500 / (circumference * Math.cos(lat * Math.PI / 180));
+  const halfHeight = halfWidth * height / width;
+  const frame = [x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight];
+  if (frame[1] < 0 || frame[3] > 1) throw new Error('Move the frame farther from the pole.');
+  return frame;
+}
+
+export function planTiles(frame, maxZoom = 14) {
+  for (let z = Math.min(14, maxZoom); z >= 0; z--) {
+    const n = 2 ** z;
+    const firstX = Math.floor(frame[0] * n), lastX = Math.ceil(frame[2] * n) - 1;
+    const firstY = Math.floor(frame[1] * n), lastY = Math.ceil(frame[3] * n) - 1;
+    if ((lastX - firstX + 1) * (lastY - firstY + 1) > 24) continue;
+    const tiles = [];
+    for (let x = firstX; x <= lastX; x++) {
+      for (let y = firstY; y <= lastY; y++) tiles.push({ z, x, y, wrappedX: ((x % n) + n) % n });
+    }
+    return tiles;
+  }
+  throw new Error('Choose a smaller map area.');
+}
+
+// Clip each segment and reconnect adjacent visible pieces without bridging gaps.
+export function clipLine(points, [left, top, right, bottom]) {
+  const runs = [];
+  let run;
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1], [endX, endY] = points[i];
+    const dx = endX - x, dy = endY - y;
+    let start = 0, end = 1;
+    for (const [p, q] of [[-dx, x - left], [dx, right - x], [-dy, y - top], [dy, bottom - y]]) {
+      if (p < 0) start = Math.max(start, q / p);
+      else if (p > 0) end = Math.min(end, q / p);
+      else if (q < 0) end = -1;
+    }
+    if (start >= end || (dx === 0 && dy === 0)) {
+      run = null;
+      continue;
+    }
+    const a = [x + dx * start, y + dy * start], b = [x + dx * end, y + dy * end];
+    if (!run || start > 0) runs.push(run = [a]);
+    run.push(b);
+    if (end < 1) run = null;
+  }
+  return runs;
+}
+
+function tileOutlines(bytes, { z, x, y }, frame) {
+  const n = 2 ** z;
+  const layers = new VectorTile(new Pbf(bytes)).layers;
+  const core = [x / n, y / n, (x + 1) / n, (y + 1) / n];
+  const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
+  const tileBox = [[[core[0], core[1]], [core[2], core[1]], [core[2], core[3]], [core[0], core[3]], [core[0], core[1]]]];
+  const streets = [], water = [], bodies = [];
+  for (const [layerName, output] of [['transportation', streets], ['waterway', water], ['water', water]]) {
+    const layer = layers[layerName];
+    if (!layer) continue;
+    for (let i = 0; i < layer.length; i++) {
+      const feature = layer.feature(i);
+      if (layerName === 'transportation' && !roadClasses.has(feature.properties.class)) continue;
+      if (feature.type === 2) {
+        for (const line of feature.loadGeometry()) {
+          const points = line.map(p => [(x + p.x / feature.extent) / n, (y + p.y / feature.extent) / n]);
+          for (const piece of clipLine(points, crop)) output.push(piece);
+        }
+      } else if (layerName === 'water' && feature.type === 3) {
+        const geometry = feature.toGeoJSON(x, y, z).geometry;
+        const shapes = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        const projected = shapes.map(shape => shape.map(ring => ring.map(([lon, lat]) => project(lat, lon).map(v => Math.round(v * 1e12) / 1e12))));
+        const snappedBox = tileBox.map(ring => ring.map(p => p.map(v => Math.round(v * 1e12) / 1e12)));
+        const clipped = polygons.intersection(projected, snappedBox);
+        for (const shape of clipped) bodies.push(shape);
+      }
+    }
+  }
+  return { streets, water, bodies };
+}
+
+async function read(url, signal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Map provider returned HTTP ${response.status}. Try again or choose a smaller area.`);
+  return response;
+}
+
+export async function loadGeography(frame, signal, progress = () => {}) {
+  const metadata = await (await read(tileJSON, signal)).json();
+  const template = metadata.tiles?.[0];
+  if (!template?.startsWith('https://tiles.openfreemap.org/') || !['{x}', '{y}', '{z}'].every(token => template.includes(token))) {
+    throw new Error('The map provider did not return a usable tile address.');
+  }
+  const tiles = planTiles(frame, metadata.maxzoom ?? 14);
+  const streets = [], water = [], bodies = [];
+  let next = 0, completed = 0;
+  await Promise.all(Array.from({ length: Math.min(4, tiles.length) }, async () => {
+    while (next < tiles.length) {
+      const tile = tiles[next++];
+      const url = template.replace('{z}', tile.z).replace('{x}', tile.wrappedX).replace('{y}', tile.y);
+      const bytes = new Uint8Array(await (await read(url, signal)).arrayBuffer());
+      const result = tileOutlines(bytes, tile, frame);
+      for (const line of result.streets) streets.push(line);
+      for (const line of result.water) water.push(line);
+      for (const polygon of result.bodies) bodies.push(polygon);
+      progress(++completed, tiles.length);
+    }
+  }));
+  // Join water across tile edges before drawing outlines. Tile boundaries
+  // on the outside of the tile plan are artificial and should not plot.
+  if (bodies.length) {
+    const n = 2 ** tiles[0].z;
+    const extent = [
+      Math.floor(frame[0] * n) / n, Math.floor(frame[1] * n) / n,
+      Math.ceil(frame[2] * n) / n, Math.ceil(frame[3] * n) / n
+    ];
+    for (const shape of polygons.union(bodies)) {
+      for (const ring of shape) {
+        const inside = extent.map((v, i) => v + (i < 2 ? 2e-12 : -2e-12));
+        for (const piece of clipLine(ring, inside)) {
+          for (const line of clipLine(piece, frame)) water.push(line);
+        }
+      }
+    }
+  }
+  return { frame, streets, water };
+}

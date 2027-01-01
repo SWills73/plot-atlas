@@ -1,0 +1,53 @@
+import { credit } from './geography.js';
+
+export const inks = { streets: '#21332f', water: '#287b9a' };
+const svgNS = 'http://www.w3.org/2000/svg';
+const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
+
+function element(name, attributes = {}) {
+  const node = document.createElementNS(svgNS, name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  return node;
+}
+
+export function plotPaths(drawing, width, height) {
+  const [left, top, right, bottom] = drawing.frame;
+  return Object.fromEntries(Object.keys(inks).map(layer => {
+    const seen = new Set(), paths = [];
+    for (const line of drawing[layer]) {
+      const points = [];
+      for (const [x, y] of line) {
+        const point = [
+          Math.min(width, Math.max(0, (x - left) * width / (right - left))).toFixed(2),
+          Math.min(height, Math.max(0, (y - top) * height / (bottom - top))).toFixed(2)
+        ].join(' ');
+        if (point !== points.at(-1)) points.push(point);
+      }
+      if (points.length < 2) continue;
+      const forward = points.join('L'), reverse = points.slice().reverse().join('L');
+      const key = forward < reverse ? forward : reverse;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      paths.push(`M${forward}`);
+    }
+    paths.sort();
+    return [layer, paths];
+  }));
+}
+
+export function makeSvg(paths, { width, height, pen, colors = inks }, layers) {
+  const svg = element('svg', { width: `${width}mm`, height: `${height}mm`, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Plot Atlas map drawing' });
+  svg.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:inkscape', inkscape);
+  const metadata = element('metadata');
+  metadata.textContent = `${credit} · https://www.openstreetmap.org/copyright · https://openmaptiles.org/ · https://openfreemap.org/`;
+  svg.append(metadata);
+  for (const layer of layers) {
+    const label = layer[0].toUpperCase() + layer.slice(1);
+    const group = element('g', { id: layer, fill: 'none', stroke: colors[layer], 'stroke-width': pen, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    group.setAttributeNS(inkscape, 'inkscape:groupmode', 'layer');
+    group.setAttributeNS(inkscape, 'inkscape:label', label);
+    for (const path of paths[layer]) group.append(element('path', { d: path }));
+    svg.append(group);
+  }
+  return svg;
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn streets and water into layered SVG drawings for your pen plotter.">
+  <title>Plot Atlas</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⌖</span> Plot Atlas</div>
+    <span class="top-label">Map studio</span>
+    <button class="primary export" id="export" disabled>Download layered SVG <span aria-hidden="true">↓</span></button>
+  </header>
+  <main class="studio">
+    <aside class="controls" aria-label="Map settings">
+      <h1>Draw a map</h1>
+      <section aria-labelledby="area-title">
+        <h2 id="area-title">Map area</h2>
+        <form id="search">
+          <label for="query">Place or coordinates</label>
+          <div class="search-row"><input id="query" type="search" required placeholder="e.g. Amsterdam"><button id="find">Find</button></div>
+        </form>
+        <div id="results" aria-live="polite"></div>
+        <div class="field-grid">
+          <label>Latitude<input id="lat" type="number" min="-80" max="80" step="any" value="52.3705"></label>
+          <label>Longitude<input id="lon" type="number" min="-180" max="180" step="any" value="4.8951"></label>
+        </div>
+        <label>Area width (km)<input id="area" type="number" min="0.25" max="30" step="any" value="3.5"></label>
+        <button class="primary generate" id="generate">Generate map</button>
+        <p id="status" role="status"></p>
+      </section>
+      <section aria-labelledby="paper-title">
+        <h2 id="paper-title">Plot size</h2>
+        <div class="field-grid">
+          <label>Width (mm)<input id="width" type="number" min="20" max="1000" step="any" value="180"></label>
+          <label>Height (mm)<input id="height" type="number" min="20" max="1000" step="any" value="180"></label>
+        </div>
+        <label>Pen width (mm)<input id="pen" type="number" min="0.05" max="3" step="any" value="0.30"></label>
+      </section>
+      <section aria-labelledby="layers-title">
+        <h2 id="layers-title">Pen layers</h2>
+        <div class="layer"><input aria-label="Show streets" class="visibility" type="checkbox" id="show-streets" checked><input aria-label="Streets ink color" class="swatch" type="color" id="color-streets" value="#21332f"><label for="show-streets">Streets <small id="count-streets"></small></label><button class="mini" id="save-streets" aria-label="Download Streets SVG" title="Download Streets SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show water" class="visibility" type="checkbox" id="show-water" checked><input aria-label="Water ink color" class="swatch" type="color" id="color-water" value="#287b9a"><label for="show-water">Water <small id="count-water"></small></label><button class="mini" id="save-water" aria-label="Download Water SVG" title="Download Water SVG" disabled>↓</button></div>
+      </section>
+    </aside>
+    <section class="workbench" aria-label="Map workspace">
+      <div class="bench-bar">
+        <div class="drawing-name"><strong id="place">Amsterdam</strong><small id="dimensions">180 × 180 mm</small></div>
+        <div class="views" aria-label="Workspace view">
+          <button id="show-plot" aria-pressed="true">Plot preview</button>
+          <button id="show-map" aria-pressed="false">Area picker</button>
+        </div>
+      </div>
+      <div class="canvas">
+        <div class="plot-view" id="plot-view">
+          <div class="paper" id="paper"><p>Loading the Amsterdam example…</p></div>
+        </div>
+        <div class="picker-view" id="picker-view" hidden>
+          <div id="map" aria-label="Interactive area map"></div>
+          <div class="map-hint">Drag the map to position the outlined frame. Use area width to resize it.</div>
+        </div>
+      </div>
+      <footer class="bench-foot">
+        <span id="path-count">Plot paths</span>
+        <div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
