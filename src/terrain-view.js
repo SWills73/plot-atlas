@@ -83,7 +83,7 @@ export function openTerrain(host, drawing, elevation, controls) {
   let contourPaths;
   const lineLayers = {};
   const hatchGeometry = new Map();
-  for (const [layer, lift] of Object.entries({ parks: .001, woodland: .0011, water: .0025, streets: .002, railways: .0021, trails: .0022 })) {
+  for (const [layer, lift] of Object.entries({ parks: .001, woodland: .0011, grassland: .0012, wetlands: .0013, water: .0025, streets: .002, railways: .0021, trails: .0022 })) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions(drawing[layer], true), 3));
     if (hatchLayers.includes(layer)) hatchGeometry.set(layer, drawing[layer]);

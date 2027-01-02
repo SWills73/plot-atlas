@@ -47,6 +47,8 @@
         <div class="layer"><input aria-label="Show buildings" class="visibility" type="checkbox" id="show-buildings"><input aria-label="Buildings ink color" class="swatch" type="color" id="color-buildings" value="#635268"><label for="show-buildings">Buildings <small id="count-buildings"></small></label><button class="mini" id="save-buildings" aria-label="Download Buildings SVG" title="Download Buildings SVG" disabled>↓</button></div>
         <div class="layer"><input aria-label="Show parks" class="visibility" type="checkbox" id="show-parks"><input aria-label="Parks ink color" class="swatch" type="color" id="color-parks" value="#658241"><label for="show-parks">Parks <small id="count-parks"></small></label><button class="mini" id="save-parks" aria-label="Download Parks SVG" title="Download Parks SVG" disabled>↓</button></div>
         <div class="layer"><input aria-label="Show woodland" class="visibility" type="checkbox" id="show-woodland"><input aria-label="Woodland ink color" class="swatch" type="color" id="color-woodland" value="#2c684f"><label for="show-woodland">Woodland <small id="count-woodland"></small></label><button class="mini" id="save-woodland" aria-label="Download Woodland SVG" title="Download Woodland SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show grassland" class="visibility" type="checkbox" id="show-grassland"><input aria-label="Grassland ink color" class="swatch" type="color" id="color-grassland" value="#88702f"><label for="show-grassland">Grassland <small id="count-grassland"></small></label><button class="mini" id="save-grassland" aria-label="Download Grassland SVG" title="Download Grassland SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show wetlands" class="visibility" type="checkbox" id="show-wetlands"><input aria-label="Wetlands ink color" class="swatch" type="color" id="color-wetlands" value="#357b76"><label for="show-wetlands">Wetlands <small id="count-wetlands"></small></label><button class="mini" id="save-wetlands" aria-label="Download Wetlands SVG" title="Download Wetlands SVG" disabled>↓</button></div>
         <details class="hatch-controls">
           <summary>Hatch settings</summary>
           <fieldset>
@@ -74,6 +76,32 @@
             <input type="range" id="spacing-woodland" min="0.5" max="12" step="0.25" value="1.75">
             <label for="angle-woodland">Angle <output id="angle-value-woodland" for="angle-woodland">145°</output></label>
             <input type="range" id="angle-woodland" min="0" max="179" step="1" value="145">
+          </fieldset>
+          <fieldset>
+            <legend>Grassland</legend>
+            <label for="pattern-grassland">Fill pattern</label>
+            <select id="pattern-grassland">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-grassland">Spacing <output id="spacing-value-grassland" for="spacing-grassland">3 mm</output></label>
+            <input type="range" id="spacing-grassland" min="0.5" max="12" step="0.25" value="3">
+            <label for="angle-grassland">Angle <output id="angle-value-grassland" for="angle-grassland">15°</output></label>
+            <input type="range" id="angle-grassland" min="0" max="179" step="1" value="15">
+          </fieldset>
+          <fieldset>
+            <legend>Wetlands</legend>
+            <label for="pattern-wetlands">Fill pattern</label>
+            <select id="pattern-wetlands">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-wetlands">Spacing <output id="spacing-value-wetlands" for="spacing-wetlands">2.25 mm</output></label>
+            <input type="range" id="spacing-wetlands" min="0.5" max="12" step="0.25" value="2.25">
+            <label for="angle-wetlands">Angle <output id="angle-value-wetlands" for="angle-wetlands">0°</output></label>
+            <input type="range" id="angle-wetlands" min="0" max="179" step="1" value="0">
           </fieldset>
         </details>
         <div class="layer"><input aria-label="Show contours" class="visibility" type="checkbox" id="show-contours"><label for="show-contours">Contours</label><button class="mini" id="save-contours" aria-label="Download all contours SVG" title="Download all contours SVG" disabled>↓</button></div>

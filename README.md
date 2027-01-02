@@ -17,7 +17,7 @@ Toggle pen layers in the preview. **Download layered SVG** includes the visible 
 
 Enable **Railways** for mapped tracks such as rail and tram lines, and **Trails** for paths, tracks, footways, and cycleways. Both follow the ground surface in 3D and can export separately or with other enabled pen layers.
 
-Enable **Parks** or **Woodland**, then open **Hatch settings** to choose parallel hatch, crosshatch, or outline only for each independently. Spacing is in paper millimetres and crosshatching adds a second pass at 90° to the selected angle. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where parks and woodland overlap, enabling both plots both patterns.
+Enable **Parks**, **Woodland**, **Grassland**, or **Wetlands**, then open **Hatch settings** to choose parallel hatch, crosshatch, or outline only for each independently. Spacing is in paper millimetres and crosshatching adds a second pass at 90° to the selected angle. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where mapped areas overlap, all enabled patterns are plotted. Grassland includes mapped grass and meadows, and Wetlands includes mapped marshes, bogs, and other wetland types.
 
 ## Map data
 

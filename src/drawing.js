@@ -1,8 +1,8 @@
 import { credit } from './geography.js';
 import { contourLayers } from './contours.js';
 
-export const inks = { parks: '#658241', woodland: '#2c684f', streets: '#21332f', railways: '#943b4c', trails: '#526b32', water: '#287b9a', buildings: '#635268', 'contours-minor': '#896344', 'contours-major': '#896344', summits: '#a14a32', places: '#30343d' };
-const layerLabels = { parks: 'Parks', woodland: 'Woodland', streets: 'Streets', railways: 'Railways', trails: 'Trails', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours', summits: 'Summit markers', places: 'Place names' };
+export const inks = { parks: '#658241', woodland: '#2c684f', grassland: '#88702f', wetlands: '#357b76', streets: '#21332f', railways: '#943b4c', trails: '#526b32', water: '#287b9a', buildings: '#635268', 'contours-minor': '#896344', 'contours-major': '#896344', summits: '#a14a32', places: '#30343d' };
+const layerLabels = { parks: 'Parks', woodland: 'Woodland', grassland: 'Grassland', wetlands: 'Wetlands', streets: 'Streets', railways: 'Railways', trails: 'Trails', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours', summits: 'Summit markers', places: 'Place names' };
 const svgNS = 'http://www.w3.org/2000/svg';
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 

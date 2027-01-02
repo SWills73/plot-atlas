@@ -1,4 +1,4 @@
-export const hatchLayers = ['parks', 'woodland'];
+export const hatchLayers = ['parks', 'woodland', 'grassland', 'wetlands'];
 
 export function hatchAreas(areas, frame, settings) {
   if (settings.pattern === 'outline') return areaOutlines(areas, frame);

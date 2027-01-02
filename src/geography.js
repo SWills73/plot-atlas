@@ -1,6 +1,7 @@
 import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import polygons from 'polygon-clipping';
+import { hatchLayers } from './hatching.js';
 
 export const tileJSON = 'https://tiles.openfreemap.org/planet/latest';
 export const credit = '© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap';
@@ -11,9 +12,14 @@ const circumference = 40075017;
 const greenTileLayers = new Set(['park', 'landcover', 'landuse']);
 const pointLayers = { mountain_peak: 'summits', place: 'places' };
 
+const grassTypes = new Set(['grass', 'grassland', 'meadow']);
+const wetlandTypes = new Set(['wetland', 'bog', 'fen', 'marsh', 'mangrove', 'reedbed', 'saltmarsh', 'swamp', 'tidalflat', 'wet_meadow']);
+
 function greenPenLayer(layer, { class: kind, subclass }) {
   if (layer === 'park' || kind === 'park' || subclass === 'park') return 'parks';
   if (kind === 'wood' || kind === 'forest' || subclass === 'wood' || subclass === 'forest') return 'woodland';
+  if (wetlandTypes.has(kind) || wetlandTypes.has(subclass)) return 'wetlands';
+  if (grassTypes.has(subclass || kind)) return 'grassland';
   return null;
 }
 
@@ -95,7 +101,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
   const tileBox = rectangle(core.map(snap)), cropBox = rectangle(crop.map(snap));
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
-  const greenAreas = { parks: [], woodland: [] };
+  const greenAreas = Object.fromEntries(hatchLayers.map(layer => [layer, []]));
   const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
   for (const layerName of ['transportation', 'waterway', 'water', 'building', ...greenTileLayers, ...Object.keys(pointLayers)]) {
@@ -175,7 +181,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
-  const greenAreas = { parks: [], woodland: [] };
+  const greenAreas = Object.fromEntries(hatchLayers.map(layer => [layer, []]));
   const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
