@@ -6,6 +6,8 @@ import { inks, makeSvg, plotPaths } from './drawing.js';
 import { contourLayers, traceContours } from './contours.js';
 import { hatchAreas, hatchLayers } from './hatching.js';
 import { flatAnnotations } from './annotations.js';
+import { loadElevation } from './elevation.js';
+import { openTerrain } from './terrain-view.js';
 
 const byId = id => document.getElementById(id);
 const layers = Object.keys(inks);
@@ -166,8 +168,7 @@ function elevationFor(source) {
   const controller = new AbortController();
   const request = { source, controller };
   const timer = setTimeout(() => controller.abort(new Error('Elevation download timed out.')), 20000);
-  request.promise = import('./elevation.js')
-    .then(({ loadElevation }) => loadElevation(source.frame, controller.signal))
+  request.promise = loadElevation(source.frame, controller.signal)
     .catch(error => {
       controller.abort();
       if (elevationRequest === request) elevationRequest = null;
@@ -229,9 +230,7 @@ async function showTerrain() {
   terrainRequest = request;
   status.textContent = 'Loading terrain elevation…';
   try {
-    const [elevation, { openTerrain }] = await Promise.all([
-      elevationFor(source), import('./terrain-view.js')
-    ]);
+    const elevation = await elevationFor(source);
     if (terrainRequest !== request || viewKind !== 'terrain') return;
     terrain = openTerrain(byId('terrain-canvas'), source, elevation, {
       reset: byId('reset-terrain'), legend: byId('building-height-legend')
