@@ -2,7 +2,7 @@ import { credit } from './geography.js';
 import { contourLayers } from './contours.js';
 
 export const inks = { parks: '#658241', woodland: '#2c684f', grassland: '#88702f', wetlands: '#357b76', streets: '#21332f', railways: '#943b4c', trails: '#526b32', water: '#287b9a', buildings: '#635268', 'contours-minor': '#896344', 'contours-major': '#896344', summits: '#a14a32', places: '#30343d' };
-const layerLabels = { parks: 'Parks', woodland: 'Woodland', grassland: 'Grassland', wetlands: 'Wetlands', streets: 'Streets', railways: 'Railways', trails: 'Trails', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours', summits: 'Summit markers', places: 'Place names' };
+export const layerLabels = { parks: 'Parks', woodland: 'Woodland', grassland: 'Grassland', wetlands: 'Wetlands', streets: 'Streets', railways: 'Railways', trails: 'Trails', water: 'Water', buildings: 'Buildings', 'contours-minor': 'Minor contours', 'contours-major': 'Major contours', summits: 'Summit markers', places: 'Place names' };
 const svgNS = 'http://www.w3.org/2000/svg';
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 
@@ -37,7 +37,7 @@ export function plotPaths(drawing, width, height) {
   }));
 }
 
-export function makeSvg(paths, { width, height, pen, colors = inks, projected = false }, layers) {
+export function makeSvg(paths, { width, height, pen, penWidths = {}, colors = inks, projected = false }, layers) {
   const svg = element('svg', { width: `${width}mm`, height: `${height}mm`, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': projected ? 'Plot Atlas 3D view drawing' : 'Plot Atlas map drawing' });
   svg.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:inkscape', inkscape);
   const metadata = element('metadata');
@@ -45,7 +45,8 @@ export function makeSvg(paths, { width, height, pen, colors = inks, projected = 
   if (projected || layers.some(layer => contourLayers.includes(layer))) metadata.textContent += ' · Mapzen Terrain Tiles · https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
   svg.append(metadata);
   for (const layer of layers) {
-    const group = element('g', { id: layer, fill: 'none', stroke: colors[layer], 'stroke-width': layer === 'contours-major' ? pen * 2 : pen, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const strokeWidth = penWidths[layer] ?? (layer === 'contours-major' ? pen * 2 : pen);
+    const group = element('g', { id: layer, fill: 'none', stroke: colors[layer], 'stroke-width': strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
     group.setAttributeNS(inkscape, 'inkscape:groupmode', 'layer');
     group.setAttributeNS(inkscape, 'inkscape:label', layerLabels[layer]);
     if (projected) {

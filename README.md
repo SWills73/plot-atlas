@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite. Pick a location by searching, entering latitude and longitude, or moving the frame in **Area picker**. Set the area width and paper size, then select **Generate map**. The paper aspect ratio determines the height of the geographic crop.
+Open the address printed by Vite. Open **Map & plot** in the right panel and pick a location by searching, entering latitude and longitude, or moving the frame in **Area picker**. Set the area width and paper size, then select **Generate map**. The paper aspect ratio determines the height of the geographic crop.
 
-Toggle pen layers in the preview. **Download layered SVG** includes the visible layers as named Inkscape layers. The arrow on each layer downloads it separately at the same physical size and origin, so separate pen passes align in plotting software. Both formats use unfilled paths with dimensions in millimetres.
+The left panel lists pen layers. Click a layer name to edit its colour, SVG pen width, or other formatting in the right panel. Use the checkbox next to a layer to show or hide it. **Download layered SVG** includes the visible layers as named Inkscape layers. The arrow on each layer downloads it separately at the same physical size and origin, so separate pen passes align in plotting software. Both formats use unfilled paths with dimensions in millimetres.
 
 Enable **Railways** for mapped tracks such as rail and tram lines, and **Trails** for paths, tracks, footways, and cycleways. Both follow the ground surface in 3D and can export separately or with other enabled pen layers.
 
-Enable **Parks**, **Woodland**, **Grassland**, or **Wetlands**, then open **Hatch settings** to choose parallel hatch, crosshatch, or outline only for each independently. Spacing is in paper millimetres and crosshatching adds a second pass at 90° to the selected angle. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where mapped areas overlap, all enabled patterns are plotted. Grassland includes mapped grass and meadows, and Wetlands includes mapped marshes, bogs, and other wetland types.
+Enable **Parks**, **Woodland**, **Grassland**, or **Wetlands**, then select its name to choose parallel hatch, crosshatch, or outline only for each independently. Spacing is in paper millimetres and crosshatching adds a second pass at 90° to the selected angle. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where mapped areas overlap, all enabled patterns are plotted. Grassland includes mapped grass and meadows, and Wetlands includes mapped marshes, bogs, and other wetland types.
 
 ## Map data
 
@@ -37,7 +37,7 @@ SVG downloads remain flat, registered pen-plotting drawings in either preview mo
 
 ## Elevation contours
 
-Enable **Contours** under **Pen layers** and set the interval in metres. The default is 25 m. Every fifth level, measured from 0 m, is a major contour. At a 25 m interval, major contours are spaced 125 m apart. Major contours draw at twice the minor stroke width in previews and SVG.
+Enable **Contours** under **Pen layers** and select the **Contours** row to set the interval in metres. The default is 25 m. Every fifth level, measured from 0 m, is a major contour. At a 25 m interval, major contours are spaced 125 m apart. Major contours draw at twice the minor stroke width in previews and SVG.
 
 Use the individual toggles and download arrows for **Minor contours** and **Major contours**, or use the **Contours** arrow for an SVG with both as named layers. **Download layered SVG** includes the visible pen layers. All SVGs share the same paper size and origin. Contour spacing follows the source elevation, independent of the 3D height scale. A wide elevation range may require a larger interval.
 

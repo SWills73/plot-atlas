@@ -13,107 +13,24 @@
     <button class="primary export" id="export" disabled>Download layered SVG <span aria-hidden="true">↓</span></button>
   </header>
   <main class="studio">
-    <aside class="controls" aria-label="Map settings">
-      <h1>Draw a map</h1>
-      <section aria-labelledby="area-title">
-        <h2 id="area-title">Map area</h2>
-        <form id="search">
-          <label for="query">Place or coordinates</label>
-          <div class="search-row"><input id="query" type="search" required placeholder="e.g. Amsterdam"><button id="find">Find</button></div>
-        </form>
-        <div id="results" aria-live="polite"></div>
-        <div class="field-grid">
-          <label>Latitude<input id="lat" type="number" min="-80" max="80" step="any" value="52.3705"></label>
-          <label>Longitude<input id="lon" type="number" min="-180" max="180" step="any" value="4.8951"></label>
-        </div>
-        <label>Area width (km)<input id="area" type="number" min="0.25" max="30" step="any" value="3.5"></label>
-        <button class="primary generate" id="generate">Generate map</button>
-        <p id="status" role="status"></p>
-      </section>
-      <section aria-labelledby="paper-title">
-        <h2 id="paper-title">Plot size</h2>
-        <div class="field-grid">
-          <label>Width (mm)<input id="width" type="number" min="20" max="1000" step="any" value="180"></label>
-          <label>Height (mm)<input id="height" type="number" min="20" max="1000" step="any" value="180"></label>
-        </div>
-        <label>Pen width (mm)<input id="pen" type="number" min="0.05" max="3" step="any" value="0.30"></label>
-      </section>
-      <section aria-labelledby="layers-title">
-        <h2 id="layers-title">Pen layers</h2>
-        <div class="layer"><input aria-label="Show streets" class="visibility" type="checkbox" id="show-streets" checked><input aria-label="Streets ink color" class="swatch" type="color" id="color-streets" value="#21332f"><label for="show-streets">Streets <small id="count-streets"></small></label><button class="mini" id="save-streets" aria-label="Download Streets SVG" title="Download Streets SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show railways" class="visibility" type="checkbox" id="show-railways"><input aria-label="Railways ink color" class="swatch" type="color" id="color-railways" value="#943b4c"><label for="show-railways">Railways <small id="count-railways"></small></label><button class="mini" id="save-railways" aria-label="Download Railways SVG" title="Download Railways SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show trails" class="visibility" type="checkbox" id="show-trails"><input aria-label="Trails ink color" class="swatch" type="color" id="color-trails" value="#526b32"><label for="show-trails">Trails <small id="count-trails"></small></label><button class="mini" id="save-trails" aria-label="Download Trails SVG" title="Download Trails SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show water" class="visibility" type="checkbox" id="show-water" checked><input aria-label="Water ink color" class="swatch" type="color" id="color-water" value="#287b9a"><label for="show-water">Water <small id="count-water"></small></label><button class="mini" id="save-water" aria-label="Download Water SVG" title="Download Water SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show buildings" class="visibility" type="checkbox" id="show-buildings"><input aria-label="Buildings ink color" class="swatch" type="color" id="color-buildings" value="#635268"><label for="show-buildings">Buildings <small id="count-buildings"></small></label><button class="mini" id="save-buildings" aria-label="Download Buildings SVG" title="Download Buildings SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show parks" class="visibility" type="checkbox" id="show-parks"><input aria-label="Parks ink color" class="swatch" type="color" id="color-parks" value="#658241"><label for="show-parks">Parks <small id="count-parks"></small></label><button class="mini" id="save-parks" aria-label="Download Parks SVG" title="Download Parks SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show woodland" class="visibility" type="checkbox" id="show-woodland"><input aria-label="Woodland ink color" class="swatch" type="color" id="color-woodland" value="#2c684f"><label for="show-woodland">Woodland <small id="count-woodland"></small></label><button class="mini" id="save-woodland" aria-label="Download Woodland SVG" title="Download Woodland SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show grassland" class="visibility" type="checkbox" id="show-grassland"><input aria-label="Grassland ink color" class="swatch" type="color" id="color-grassland" value="#88702f"><label for="show-grassland">Grassland <small id="count-grassland"></small></label><button class="mini" id="save-grassland" aria-label="Download Grassland SVG" title="Download Grassland SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show wetlands" class="visibility" type="checkbox" id="show-wetlands"><input aria-label="Wetlands ink color" class="swatch" type="color" id="color-wetlands" value="#357b76"><label for="show-wetlands">Wetlands <small id="count-wetlands"></small></label><button class="mini" id="save-wetlands" aria-label="Download Wetlands SVG" title="Download Wetlands SVG" disabled>↓</button></div>
-        <details class="hatch-controls">
-          <summary>Hatch settings</summary>
-          <fieldset>
-            <legend>Parks</legend>
-            <label for="pattern-parks">Fill pattern</label>
-            <select id="pattern-parks">
-              <option value="parallel">Parallel hatch</option>
-              <option value="cross">Crosshatch</option>
-              <option value="outline">Outline only</option>
-            </select>
-            <label for="spacing-parks">Spacing <output id="spacing-value-parks" for="spacing-parks">2.5 mm</output></label>
-            <input type="range" id="spacing-parks" min="0.5" max="12" step="0.25" value="2.5">
-            <label for="angle-parks">Angle <output id="angle-value-parks" for="angle-parks">35°</output></label>
-            <input type="range" id="angle-parks" min="0" max="179" step="1" value="35">
-          </fieldset>
-          <fieldset>
-            <legend>Woodland</legend>
-            <label for="pattern-woodland">Fill pattern</label>
-            <select id="pattern-woodland">
-              <option value="parallel">Parallel hatch</option>
-              <option value="cross">Crosshatch</option>
-              <option value="outline">Outline only</option>
-            </select>
-            <label for="spacing-woodland">Spacing <output id="spacing-value-woodland" for="spacing-woodland">1.75 mm</output></label>
-            <input type="range" id="spacing-woodland" min="0.5" max="12" step="0.25" value="1.75">
-            <label for="angle-woodland">Angle <output id="angle-value-woodland" for="angle-woodland">145°</output></label>
-            <input type="range" id="angle-woodland" min="0" max="179" step="1" value="145">
-          </fieldset>
-          <fieldset>
-            <legend>Grassland</legend>
-            <label for="pattern-grassland">Fill pattern</label>
-            <select id="pattern-grassland">
-              <option value="parallel">Parallel hatch</option>
-              <option value="cross">Crosshatch</option>
-              <option value="outline">Outline only</option>
-            </select>
-            <label for="spacing-grassland">Spacing <output id="spacing-value-grassland" for="spacing-grassland">3 mm</output></label>
-            <input type="range" id="spacing-grassland" min="0.5" max="12" step="0.25" value="3">
-            <label for="angle-grassland">Angle <output id="angle-value-grassland" for="angle-grassland">15°</output></label>
-            <input type="range" id="angle-grassland" min="0" max="179" step="1" value="15">
-          </fieldset>
-          <fieldset>
-            <legend>Wetlands</legend>
-            <label for="pattern-wetlands">Fill pattern</label>
-            <select id="pattern-wetlands">
-              <option value="parallel">Parallel hatch</option>
-              <option value="cross">Crosshatch</option>
-              <option value="outline">Outline only</option>
-            </select>
-            <label for="spacing-wetlands">Spacing <output id="spacing-value-wetlands" for="spacing-wetlands">2.25 mm</output></label>
-            <input type="range" id="spacing-wetlands" min="0.5" max="12" step="0.25" value="2.25">
-            <label for="angle-wetlands">Angle <output id="angle-value-wetlands" for="angle-wetlands">0°</output></label>
-            <input type="range" id="angle-wetlands" min="0" max="179" step="1" value="0">
-          </fieldset>
-        </details>
-        <div class="layer"><input aria-label="Show contours" class="visibility" type="checkbox" id="show-contours"><label for="show-contours">Contours</label><button class="mini" id="save-contours" aria-label="Download all contours SVG" title="Download all contours SVG" disabled>↓</button></div>
-        <div class="contour-layers">
-          <div class="layer"><input aria-label="Show minor contours" class="visibility" type="checkbox" id="show-contours-minor" checked><input aria-label="Minor contour ink color" class="swatch" type="color" id="color-contours-minor" value="#896344"><label for="show-contours-minor">Minor contours <small id="count-contours-minor"></small></label><button class="mini" id="save-contours-minor" aria-label="Download Minor contours SVG" title="Download Minor contours SVG" disabled>↓</button></div>
-          <div class="layer"><input aria-label="Show major contours" class="visibility" type="checkbox" id="show-contours-major" checked><input aria-label="Major contour ink color" class="swatch" type="color" id="color-contours-major" value="#896344"><label for="show-contours-major">Major contours <small id="count-contours-major"></small></label><button class="mini" id="save-contours-major" aria-label="Download Major contours SVG" title="Download Major contours SVG" disabled>↓</button></div>
-        </div>
-        <label>Contour interval (m)<input id="contour-interval" type="number" min="1" max="10000" step="1" value="25" disabled></label>
-        <p id="contour-status" role="status"></p>
-        <div class="layer"><input aria-label="Show summit markers" class="visibility" type="checkbox" id="show-summits"><input aria-label="Summit markers ink color" class="swatch" type="color" id="color-summits" value="#a14a32"><label for="show-summits">Summit markers <small id="count-summits"></small></label><button class="mini" id="save-summits" aria-label="Download Summit markers SVG" title="Download Summit markers SVG" disabled>↓</button></div>
-        <div class="layer"><input aria-label="Show place names" class="visibility" type="checkbox" id="show-places"><input aria-label="Place names ink color" class="swatch" type="color" id="color-places" value="#30343d"><label for="show-places">Place names <small id="count-places"></small></label><button class="mini" id="save-places" aria-label="Download Place names SVG" title="Download Place names SVG" disabled>↓</button></div>
-      </section>
+    <aside class="layer-rail" aria-labelledby="layers-title">
+      <h1 id="layers-title">Pen layers</h1>
+      <div class="layer-list">
+        <div class="layer"><input aria-label="Show streets" class="visibility" type="checkbox" id="show-streets" checked><button class="layer-select" type="button" data-select-layer="streets" aria-pressed="true"><span class="layer-dot" data-ink="streets" style="--ink:#21332f" aria-hidden="true"></span><span>Streets<small id="count-streets"></small></span></button><button class="mini" id="save-streets" aria-label="Download Streets SVG" title="Download Streets SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show railways" class="visibility" type="checkbox" id="show-railways"><button class="layer-select" type="button" data-select-layer="railways" aria-pressed="false"><span class="layer-dot" data-ink="railways" style="--ink:#943b4c" aria-hidden="true"></span><span>Railways<small id="count-railways"></small></span></button><button class="mini" id="save-railways" aria-label="Download Railways SVG" title="Download Railways SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show trails" class="visibility" type="checkbox" id="show-trails"><button class="layer-select" type="button" data-select-layer="trails" aria-pressed="false"><span class="layer-dot" data-ink="trails" style="--ink:#526b32" aria-hidden="true"></span><span>Trails<small id="count-trails"></small></span></button><button class="mini" id="save-trails" aria-label="Download Trails SVG" title="Download Trails SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show water" class="visibility" type="checkbox" id="show-water" checked><button class="layer-select" type="button" data-select-layer="water" aria-pressed="false"><span class="layer-dot" data-ink="water" style="--ink:#287b9a" aria-hidden="true"></span><span>Water<small id="count-water"></small></span></button><button class="mini" id="save-water" aria-label="Download Water SVG" title="Download Water SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show buildings" class="visibility" type="checkbox" id="show-buildings"><button class="layer-select" type="button" data-select-layer="buildings" aria-pressed="false"><span class="layer-dot" data-ink="buildings" style="--ink:#635268" aria-hidden="true"></span><span>Buildings<small id="count-buildings"></small></span></button><button class="mini" id="save-buildings" aria-label="Download Buildings SVG" title="Download Buildings SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show parks" class="visibility" type="checkbox" id="show-parks"><button class="layer-select" type="button" data-select-layer="parks" aria-pressed="false"><span class="layer-dot" data-ink="parks" style="--ink:#658241" aria-hidden="true"></span><span>Parks<small id="count-parks"></small></span></button><button class="mini" id="save-parks" aria-label="Download Parks SVG" title="Download Parks SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show woodland" class="visibility" type="checkbox" id="show-woodland"><button class="layer-select" type="button" data-select-layer="woodland" aria-pressed="false"><span class="layer-dot" data-ink="woodland" style="--ink:#2c684f" aria-hidden="true"></span><span>Woodland<small id="count-woodland"></small></span></button><button class="mini" id="save-woodland" aria-label="Download Woodland SVG" title="Download Woodland SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show grassland" class="visibility" type="checkbox" id="show-grassland"><button class="layer-select" type="button" data-select-layer="grassland" aria-pressed="false"><span class="layer-dot" data-ink="grassland" style="--ink:#88702f" aria-hidden="true"></span><span>Grassland<small id="count-grassland"></small></span></button><button class="mini" id="save-grassland" aria-label="Download Grassland SVG" title="Download Grassland SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show wetlands" class="visibility" type="checkbox" id="show-wetlands"><button class="layer-select" type="button" data-select-layer="wetlands" aria-pressed="false"><span class="layer-dot" data-ink="wetlands" style="--ink:#357b76" aria-hidden="true"></span><span>Wetlands<small id="count-wetlands"></small></span></button><button class="mini" id="save-wetlands" aria-label="Download Wetlands SVG" title="Download Wetlands SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show contours" class="visibility" type="checkbox" id="show-contours"><button class="layer-select" type="button" data-select-layer="contours" aria-pressed="false"><span class="layer-dot" data-ink="contours" style="--ink:#896344" aria-hidden="true"></span><span>Contours</span></button><button class="mini" id="save-contours" aria-label="Download all contours SVG" title="Download all contours SVG" disabled>↓</button></div>
+        <div class="layer contour-child"><input aria-label="Show minor contours" class="visibility" type="checkbox" id="show-contours-minor" checked><button class="layer-select" type="button" data-select-layer="contours-minor" aria-pressed="false"><span class="layer-dot" data-ink="contours-minor" style="--ink:#896344" aria-hidden="true"></span><span>Minor contours<small id="count-contours-minor"></small></span></button><button class="mini" id="save-contours-minor" aria-label="Download Minor contours SVG" title="Download Minor contours SVG" disabled>↓</button></div>
+        <div class="layer contour-child"><input aria-label="Show major contours" class="visibility" type="checkbox" id="show-contours-major" checked><button class="layer-select" type="button" data-select-layer="contours-major" aria-pressed="false"><span class="layer-dot" data-ink="contours-major" style="--ink:#896344" aria-hidden="true"></span><span>Major contours<small id="count-contours-major"></small></span></button><button class="mini" id="save-contours-major" aria-label="Download Major contours SVG" title="Download Major contours SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show summit markers" class="visibility" type="checkbox" id="show-summits"><button class="layer-select" type="button" data-select-layer="summits" aria-pressed="false"><span class="layer-dot" data-ink="summits" style="--ink:#a14a32" aria-hidden="true"></span><span>Summit markers<small id="count-summits"></small></span></button><button class="mini" id="save-summits" aria-label="Download Summit markers SVG" title="Download Summit markers SVG" disabled>↓</button></div>
+        <div class="layer"><input aria-label="Show place names" class="visibility" type="checkbox" id="show-places"><button class="layer-select" type="button" data-select-layer="places" aria-pressed="false"><span class="layer-dot" data-ink="places" style="--ink:#30343d" aria-hidden="true"></span><span>Place names<small id="count-places"></small></span></button><button class="mini" id="save-places" aria-label="Download Place names SVG" title="Download Place names SVG" disabled>↓</button></div>
+      </div>
     </aside>
     <section class="workbench" aria-label="Map workspace">
       <div class="bench-bar">
@@ -153,9 +70,149 @@
       </div>
       <footer class="bench-foot">
         <span id="path-count">Plot paths</span>
+        <p id="status" role="status"></p>
         <div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a><span id="contour-credit" hidden> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Contour elevation credits</a></span></div>
       </footer>
     </section>
+    <aside class="controls inspector" aria-label="Format and map settings">
+      <div class="inspector-switch" role="group" aria-label="Inspector panel">
+        <button type="button" id="inspect-layer" aria-pressed="true" aria-controls="layer-inspector">Layer format</button>
+        <button type="button" id="inspect-map" aria-pressed="false" aria-controls="map-inspector">Map &amp; plot</button>
+      </div>
+      <div id="layer-inspector">
+        <h2 id="selected-layer-name">Streets</h2>
+        <section class="layer-properties" data-layer-panel="streets" aria-label="Streets format">
+          <label class="ink-field" for="color-streets">Ink colour<input id="color-streets" type="color" class="swatch" value="#21332f"></label>
+          <label>SVG pen width (mm)<input id="pen-streets" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="railways" aria-label="Railways format" hidden>
+          <label class="ink-field" for="color-railways">Ink colour<input id="color-railways" type="color" class="swatch" value="#943b4c"></label>
+          <label>SVG pen width (mm)<input id="pen-railways" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="trails" aria-label="Trails format" hidden>
+          <label class="ink-field" for="color-trails">Ink colour<input id="color-trails" type="color" class="swatch" value="#526b32"></label>
+          <label>SVG pen width (mm)<input id="pen-trails" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="water" aria-label="Water format" hidden>
+          <label class="ink-field" for="color-water">Ink colour<input id="color-water" type="color" class="swatch" value="#287b9a"></label>
+          <label>SVG pen width (mm)<input id="pen-water" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="buildings" aria-label="Buildings format" hidden>
+          <label class="ink-field" for="color-buildings">Ink colour<input id="color-buildings" type="color" class="swatch" value="#635268"></label>
+          <label>SVG pen width (mm)<input id="pen-buildings" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="parks" aria-label="Parks format" hidden>
+          <label class="ink-field" for="color-parks">Ink colour<input id="color-parks" type="color" class="swatch" value="#658241"></label>
+          <label>SVG pen width (mm)<input id="pen-parks" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-parks">Fill pattern</label>
+            <select id="pattern-parks">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-parks">Spacing <output id="spacing-value-parks" for="spacing-parks">2.5 mm</output></label>
+            <input type="range" id="spacing-parks" min="0.5" max="12" step="0.25" value="2.5">
+            <label for="angle-parks">Angle <output id="angle-value-parks" for="angle-parks">35°</output></label>
+            <input type="range" id="angle-parks" min="0" max="179" step="1" value="35">
+          </div>
+        </section>
+        <section class="layer-properties" data-layer-panel="woodland" aria-label="Woodland format" hidden>
+          <label class="ink-field" for="color-woodland">Ink colour<input id="color-woodland" type="color" class="swatch" value="#2c684f"></label>
+          <label>SVG pen width (mm)<input id="pen-woodland" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-woodland">Fill pattern</label>
+            <select id="pattern-woodland">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-woodland">Spacing <output id="spacing-value-woodland" for="spacing-woodland">1.75 mm</output></label>
+            <input type="range" id="spacing-woodland" min="0.5" max="12" step="0.25" value="1.75">
+            <label for="angle-woodland">Angle <output id="angle-value-woodland" for="angle-woodland">145°</output></label>
+            <input type="range" id="angle-woodland" min="0" max="179" step="1" value="145">
+          </div>
+        </section>
+        <section class="layer-properties" data-layer-panel="grassland" aria-label="Grassland format" hidden>
+          <label class="ink-field" for="color-grassland">Ink colour<input id="color-grassland" type="color" class="swatch" value="#88702f"></label>
+          <label>SVG pen width (mm)<input id="pen-grassland" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-grassland">Fill pattern</label>
+            <select id="pattern-grassland">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-grassland">Spacing <output id="spacing-value-grassland" for="spacing-grassland">3 mm</output></label>
+            <input type="range" id="spacing-grassland" min="0.5" max="12" step="0.25" value="3">
+            <label for="angle-grassland">Angle <output id="angle-value-grassland" for="angle-grassland">15°</output></label>
+            <input type="range" id="angle-grassland" min="0" max="179" step="1" value="15">
+          </div>
+        </section>
+        <section class="layer-properties" data-layer-panel="wetlands" aria-label="Wetlands format" hidden>
+          <label class="ink-field" for="color-wetlands">Ink colour<input id="color-wetlands" type="color" class="swatch" value="#357b76"></label>
+          <label>SVG pen width (mm)<input id="pen-wetlands" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-wetlands">Fill pattern</label>
+            <select id="pattern-wetlands">
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+              <option value="outline">Outline only</option>
+            </select>
+            <label for="spacing-wetlands">Spacing <output id="spacing-value-wetlands" for="spacing-wetlands">2.25 mm</output></label>
+            <input type="range" id="spacing-wetlands" min="0.5" max="12" step="0.25" value="2.25">
+            <label for="angle-wetlands">Angle <output id="angle-value-wetlands" for="angle-wetlands">0°</output></label>
+            <input type="range" id="angle-wetlands" min="0" max="179" step="1" value="0">
+          </div>
+        </section>
+        <section class="layer-properties" data-layer-panel="contours" aria-label="Contours format" hidden>
+          <label>Contour interval (m)<input id="contour-interval" type="number" min="1" max="10000" step="1" value="25" disabled></label>
+        <p id="contour-status" role="status"></p>
+        </section>
+        <section class="layer-properties" data-layer-panel="contours-minor" aria-label="Minor contours format" hidden>
+          <label class="ink-field" for="color-contours-minor">Ink colour<input id="color-contours-minor" type="color" class="swatch" value="#896344"></label>
+          <label>SVG pen width (mm)<input id="pen-contours-minor" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <button class="secondary" type="button" data-open-contours>Contour interval</button>
+        </section>
+        <section class="layer-properties" data-layer-panel="contours-major" aria-label="Major contours format" hidden>
+          <label class="ink-field" for="color-contours-major">Ink colour<input id="color-contours-major" type="color" class="swatch" value="#896344"></label>
+          <label>SVG pen width (mm)<input id="pen-contours-major" type="number" min="0.05" max="3" step="any" placeholder="Double plot width"></label>
+          <button class="secondary" type="button" data-open-contours>Contour interval</button>
+        </section>
+        <section class="layer-properties" data-layer-panel="summits" aria-label="Summit markers format" hidden>
+          <label class="ink-field" for="color-summits">Ink colour<input id="color-summits" type="color" class="swatch" value="#a14a32"></label>
+          <label>SVG pen width (mm)<input id="pen-summits" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+        <section class="layer-properties" data-layer-panel="places" aria-label="Place names format" hidden>
+          <label class="ink-field" for="color-places">Ink colour<input id="color-places" type="color" class="swatch" value="#30343d"></label>
+          <label>SVG pen width (mm)<input id="pen-places" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+        </section>
+      </div>
+      <div id="map-inspector" hidden>
+      <section aria-labelledby="area-title">
+        <h2 id="area-title">Map area</h2>
+        <form id="search">
+          <label for="query">Place or coordinates</label>
+          <div class="search-row"><input id="query" type="search" required placeholder="e.g. Amsterdam"><button id="find">Find</button></div>
+        </form>
+        <div id="results" aria-live="polite"></div>
+        <div class="field-grid">
+          <label>Latitude<input id="lat" type="number" min="-80" max="80" step="any" value="52.3705"></label>
+          <label>Longitude<input id="lon" type="number" min="-180" max="180" step="any" value="4.8951"></label>
+        </div>
+        <label>Area width (km)<input id="area" type="number" min="0.25" max="30" step="any" value="3.5"></label>
+        <button class="primary generate" id="generate">Generate map</button>
+      </section>
+      <section aria-labelledby="paper-title">
+        <h2 id="paper-title">Plot size</h2>
+        <div class="field-grid">
+          <label>Width (mm)<input id="width" type="number" min="20" max="1000" step="any" value="180"></label>
+          <label>Height (mm)<input id="height" type="number" min="20" max="1000" step="any" value="180"></label>
+        </div>
+        <label>Pen width (mm)<input id="pen" type="number" min="0.05" max="3" step="any" value="0.30"></label>
+      </section>
+      </div>
+    </aside>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -2,7 +2,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
 import { frameFor, loadGeography, unproject } from './geography.js';
-import { inks, makeSvg, plotPaths } from './drawing.js';
+import { inks, layerLabels, makeSvg, plotPaths } from './drawing.js';
 import { contourLayers, traceContours } from './contours.js';
 import { hatchAreas, hatchLayers } from './hatching.js';
 import { flatAnnotations } from './annotations.js';
@@ -25,10 +25,33 @@ function number(id) {
 }
 
 function page() {
+  const penWidths = {};
+  for (const layer of layers) {
+    const input = byId(`pen-${layer}`);
+    if (input.value && input.checkValidity()) penWidths[layer] = input.valueAsNumber;
+  }
   return {
     width: number('width'), height: number('height'), pen: number('pen'),
+    penWidths,
     colors: Object.fromEntries(layers.map(layer => [layer, byId(`color-${layer}`).value]))
   };
+}
+
+function showInspector(panel) {
+  for (const name of ['layer', 'map']) {
+    byId(`${name}-inspector`).hidden = name !== panel;
+    byId(`inspect-${name}`).setAttribute('aria-pressed', String(name === panel));
+  }
+}
+
+function selectLayer(layer) {
+  for (const button of document.querySelectorAll('[data-select-layer]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.selectLayer === layer));
+  }
+  for (const panel of document.querySelectorAll('[data-layer-panel]')) panel.hidden = panel.dataset.layerPanel !== layer;
+  byId('selected-layer-name').textContent = layerLabels[layer] ?? 'Contours';
+  showInspector('layer');
+  if (window.matchMedia('(max-width: 650px)').matches) byId('layer-inspector').scrollIntoView({ block: 'nearest' });
 }
 
 function area() {
@@ -68,6 +91,7 @@ function view(kind) {
   viewKind = kind;
   if (kind !== 'map') lastPreview = kind;
   const picker = kind === 'map';
+  if (picker) showInspector('map');
   byId('picker-view').hidden = !picker;
   byId('plot-view').hidden = kind !== 'plot';
   byId('terrain-view').hidden = kind !== 'terrain';
@@ -443,11 +467,27 @@ byId('height-scale').addEventListener('input', updateTerrain);
 byId('export').addEventListener('click', () => download(visibleLayers(), 'layered'));
 byId('export-terrain').addEventListener('click', exportTerrain);
 byId('show-contours').addEventListener('change', refreshContours);
+byId('inspect-layer').addEventListener('click', () => showInspector('layer'));
+byId('inspect-map').addEventListener('click', () => showInspector('map'));
+for (const button of document.querySelectorAll('[data-select-layer]')) {
+  button.addEventListener('click', () => selectLayer(button.dataset.selectLayer));
+}
+for (const button of document.querySelectorAll('[data-open-contours]')) {
+  button.addEventListener('click', () => {
+    selectLayer('contours');
+    byId('contour-interval').focus();
+  });
+}
 byId('save-contours').addEventListener('click', () => download(contourLayers, 'contours'));
 for (const layer of layers) {
   byId(`save-${layer}`).addEventListener('click', () => download([layer], layer));
   byId(`show-${layer}`).addEventListener('change', redraw);
-  byId(`color-${layer}`).addEventListener('input', redraw);
+  const color = byId(`color-${layer}`);
+  color.addEventListener('input', () => {
+    document.querySelector(`[data-ink="${layer}"]`).style.setProperty('--ink', color.value);
+    redraw();
+  });
+  byId(`pen-${layer}`).addEventListener('input', redraw);
 }
 byId('contour-interval').addEventListener('input', refreshContours);
 for (const layer of hatchLayers) {
