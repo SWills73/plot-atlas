@@ -96,6 +96,18 @@
         <section class="layer-properties" data-layer-panel="water" aria-label="Water format" hidden>
           <label class="ink-field" for="color-water">Ink colour<input id="color-water" type="color" class="swatch" value="#287b9a"></label>
           <label>SVG pen width (mm)<input id="pen-water" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-water">Fill pattern</label>
+            <select id="pattern-water">
+              <option value="outline">Outline only</option>
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+            </select>
+            <label for="spacing-water">Spacing <output id="spacing-value-water" for="spacing-water">2.5 mm</output></label>
+            <input type="range" id="spacing-water" min="0.5" max="12" step="0.25" value="2.5" disabled>
+            <label for="angle-water">Angle <output id="angle-value-water" for="angle-water">0°</output></label>
+            <input type="range" id="angle-water" min="0" max="179" step="1" value="0" disabled>
+          </div>
         </section>
         <section class="layer-properties" data-layer-panel="buildings" aria-label="Buildings format" hidden>
           <label class="ink-field" for="color-buildings">Ink colour<input id="color-buildings" type="color" class="swatch" value="#635268"></label>

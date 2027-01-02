@@ -19,6 +19,8 @@ Enable **Railways** for mapped tracks such as rail and tram lines, and **Trails*
 
 Enable **Parks**, **Woodland**, **Grassland**, or **Wetlands**, then select its name to choose parallel hatch, crosshatch, or outline only for each independently. Spacing is in paper millimetres and crosshatching adds a second pass at 90° to the selected angle. Hatching stays inside mapped polygons and leaves holes and mapped water open. Each layer has its own flat SVG and can also be included in the camera-projected 3D SVG. Where mapped areas overlap, all enabled patterns are plotted. Grassland includes mapped grass and meadows, and Wetlands includes mapped marshes, bogs, and other wetland types.
 
+Select **Water** to add parallel or crosshatched strokes inside mapped water areas. Shorelines and waterways remain visible in all three fill modes.
+
 ## Map data
 
 OpenFreeMap serves OpenStreetMap-derived vector tiles using the OpenMapTiles schema. OpenStreetMap raster tiles are used in the area picker, and Photon powers optional place search. Live generation requires internet access. Roads follow the detail present in the selected tile zoom, and water is represented by waterways and outlines. Preserve [OpenStreetMap attribution](https://www.openstreetmap.org/copyright) when sharing maps. Source credits are also embedded in every SVG.

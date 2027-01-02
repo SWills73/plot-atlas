@@ -176,7 +176,13 @@ function refreshHatches(settings) {
     byId(`angle-value-${layer}`).value = `${angle}°`;
     const key = `${pattern},${width},${height},${spacing},${angle}`;
     if (drawing.hatchKeys[layer] === key) continue;
-    drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, { width, height, spacing, angle, pattern });
+    const options = { width, height, spacing, angle, pattern };
+    if (layer === 'water') {
+      drawing.water = pattern === 'outline' ? drawing.waterOutlines
+        : drawing.waterOutlines.concat(hatchAreas(drawing.waterAreas, drawing.frame, options));
+    } else {
+      drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, options);
+    }
     drawing.hatchKeys[layer] = key;
   }
 }

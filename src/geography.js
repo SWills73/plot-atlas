@@ -1,7 +1,7 @@
 import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import polygons from 'polygon-clipping';
-import { hatchLayers } from './hatching.js';
+import { landHatchLayers } from './hatching.js';
 
 export const tileJSON = 'https://tiles.openfreemap.org/planet/latest';
 export const credit = '© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap';
@@ -101,7 +101,7 @@ function tileOutlines(bytes, { z, x, y }, frame) {
   const crop = [Math.max(core[0], frame[0]), Math.max(core[1], frame[1]), Math.min(core[2], frame[2]), Math.min(core[3], frame[3])];
   const tileBox = rectangle(core.map(snap)), cropBox = rectangle(crop.map(snap));
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
-  const greenAreas = Object.fromEntries(hatchLayers.map(layer => [layer, []]));
+  const greenAreas = Object.fromEntries(landHatchLayers.map(layer => [layer, []]));
   const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
   for (const layerName of ['transportation', 'waterway', 'water', 'building', ...greenTileLayers, ...Object.keys(pointLayers)]) {
@@ -181,7 +181,7 @@ export async function loadGeography(frame, signal, progress = () => {}) {
   }
   const tiles = planTiles(frame, metadata.maxzoom ?? 14);
   const paths = { streets: [], railways: [], trails: [], water: [], buildings: [] };
-  const greenAreas = Object.fromEntries(hatchLayers.map(layer => [layer, []]));
+  const greenAreas = Object.fromEntries(landHatchLayers.map(layer => [layer, []]));
   const annotations = { summits: [], places: [] };
   const buildingVolumes = [], bodies = [];
   let next = 0, completed = 0;
@@ -228,5 +228,6 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     const merged = polygons.union(shapes);
     greenAreas[layer] = mergedWater.length ? polygons.difference(merged, mergedWater) : merged;
   }
-  return { frame, ...paths, buildingVolumes, greenAreas, annotations };
+  const waterAreas = mergedWater.length ? polygons.intersection(mergedWater, rectangle(frame)) : [];
+  return { frame, ...paths, waterOutlines: paths.water, waterAreas, buildingVolumes, greenAreas, annotations };
 }
