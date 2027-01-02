@@ -140,13 +140,12 @@ function tileOutlines(bytes, { z, x, y }, frame) {
           for (const piece of clipLine(points, crop)) paths.buildings.push(piece);
         }
         const { render_height, render_min_height, hide_3d } = feature.properties;
-        if (![true, 1, 'true', '1'].includes(hide_3d)) {
-          for (const polygon of classifyRings(rings)) {
-            const outline = worldRings.get(polygon[0]);
-            const overlaps = crop.every((edge, side) => outline.some(point =>
-              side < 2 ? point[side] >= edge : point[side - 2] <= edge));
-            if (overlaps) buildingVolumes.push({ rings: polygon.map(ring => worldRings.get(ring)), crop, render_height, render_min_height });
-          }
+        const hide3d = [true, 1, 'true', '1'].includes(hide_3d);
+        for (const polygon of classifyRings(rings)) {
+          const outline = worldRings.get(polygon[0]);
+          const overlaps = crop.every((edge, side) => outline.some(point =>
+            side < 2 ? point[side] >= edge : point[side - 2] <= edge));
+          if (overlaps) buildingVolumes.push({ rings: polygon.map(ring => worldRings.get(ring)), crop, render_height, render_min_height, hide3d });
         }
       } else if (feature.type === 2 && layerName !== 'building') {
         const penLayer = layerName === 'transportation' ? transportationPenLayer(feature.properties) : 'water';
@@ -229,5 +228,5 @@ export async function loadGeography(frame, signal, progress = () => {}) {
     greenAreas[layer] = mergedWater.length ? polygons.difference(merged, mergedWater) : merged;
   }
   const waterAreas = mergedWater.length ? polygons.intersection(mergedWater, rectangle(frame)) : [];
-  return { frame, ...paths, waterOutlines: paths.water, waterAreas, buildingVolumes, greenAreas, annotations };
+  return { frame, ...paths, waterOutlines: paths.water, waterAreas, buildingOutlines: paths.buildings, buildingVolumes, greenAreas, annotations };
 }

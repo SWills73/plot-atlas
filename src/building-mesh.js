@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshLambertMaterial, DoubleSide, ShapeUtils, Vector2, Color } from 'three';
 import polygons from 'polygon-clipping';
+import { hatchAreas } from './hatching.js';
 
 const defaultHeight = 5;
 const edgeTolerance = 1e-12;
@@ -11,7 +12,7 @@ export function buildingHeights({ render_height: rawHeight, render_min_height: r
   return { bottom, top: validHeight ? height : bottom + defaultHeight, fallback: !validHeight || height === defaultHeight };
 }
 
-function clippedPolygons(rings, crop) {
+export function clippedPolygons(rings, crop) {
   const [left, top, right, bottom] = crop;
   if (rings[0].every(([x, y]) => x >= left && x <= right && y >= top && y <= bottom)) return [rings];
   return polygons.intersection(rings, [[[left, top], [right, top], [right, bottom], [left, bottom], [left, top]]]);
@@ -20,8 +21,10 @@ function clippedPolygons(rings, crop) {
 export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
   const positions = { mapped: [], fallback: [] };
   const edges = [];
+  const roofs = [];
   let peak = 0;
   for (const volume of volumes) {
+    if (volume.hide3d) continue;
     const { bottom, top, fallback } = buildingHeights(volume);
     const vertices = positions[fallback ? 'fallback' : 'mapped'];
     // A common reference for all pieces of the buffered footprint keeps
@@ -35,6 +38,7 @@ export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
       const [outline, ...holes] = rings.map(ring => ring.map(({ east, south }) => new Vector2(east, south)));
       const faces = ShapeUtils.triangulateShape(outline, holes);
       if (!faces.length) continue;
+      roofs.push({ footprint, height: roof });
       peak = Math.max(peak, roof);
       const flat = rings.flat();
       const push = (point, y) => vertices.push(point.east, y, point.south);
@@ -70,7 +74,21 @@ export function buildBuildingMesh(volumes, frame, localPoint, elevationUnits) {
     geometry.computeVertexNormals();
     meshes[kind] = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide }));
   }
-  return { meshes, peak, edges: new Float32Array(edges) };
+  return { meshes, peak, roofs, edges: new Float32Array(edges) };
+}
+
+export function buildingRoofHatches(roofs, frame, settings, localPoint) {
+  if (settings.pattern === 'outline') return new Float32Array();
+  const positions = [];
+  for (const { footprint, height } of roofs) {
+    for (const line of hatchAreas([footprint], frame, settings)) {
+      for (const [x, y] of line) {
+        const { east, south } = localPoint(x, y);
+        positions.push(east, height + .00004, south);
+      }
+    }
+  }
+  return new Float32Array(positions);
 }
 
 export function buildingColors(ink) {

@@ -6,7 +6,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { contourLayers } from './contours.js';
 import { hatchLayers } from './hatching.js';
 import { annotationLayers, layoutAnnotations } from './annotations.js';
-import { buildBuildingMesh, buildingColors } from './building-mesh.js';
+import { buildBuildingMesh, buildingColors, buildingRoofHatches } from './building-mesh.js';
 
 export function openTerrain(host, drawing, elevation, controls) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -34,7 +34,11 @@ export function openTerrain(host, drawing, elevation, controls) {
   scene.add(new THREE.HemisphereLight(0xf7fbef, 0x9d9884, 2));
   const sun = new THREE.DirectionalLight(0xffefd2, 2.2);
   sun.position.set(-2, 3, -2);
-  scene.add(sun);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -.000025;
+  sun.shadow.normalBias = .00015;
+  sun.shadow.autoUpdate = false;
+  scene.add(sun, sun.target);
 
   const mesh = new THREE.PlaneGeometry(width, depth, grid, grid);
   mesh.rotateX(-Math.PI / 2);
@@ -49,6 +53,7 @@ export function openTerrain(host, drawing, elevation, controls) {
   mesh.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   mesh.computeVertexNormals();
   const surface = new THREE.Mesh(mesh, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  surface.castShadow = surface.receiveShadow = true;
   relief.add(surface);
 
   function ground(u, v) {
@@ -59,6 +64,11 @@ export function openTerrain(host, drawing, elevation, controls) {
     const value = dx + dy <= 1 ? a + (b - a) * dx + (c - a) * dy
       : d + (c - d) * (1 - dx) + (b - d) * (1 - dy);
     return (value - min) * elevationUnits;
+  }
+
+  function localPoint(x, y) {
+    const u = (x - west) / (east - west), v = (y - north) / (south - north);
+    return { east: (u - .5) * width, south: (v - .5) * depth, ground: ground(u, v) };
   }
 
   function linePositions(paths, subdivide) {
@@ -109,8 +119,11 @@ export function openTerrain(host, drawing, elevation, controls) {
   }
 
   const buildings = new THREE.Group();
+  const roofLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial());
+  roofLines.visible = false;
+  buildings.add(roofLines);
   relief.add(buildings);
-  let buildingData;
+  let buildingData, roofSettings, roofPositions = new Float32Array();
   const range = (max - min) * elevationUnits;
   let center = range / 2;
   const direction = new THREE.Vector3(), viewport = new THREE.Vector2();
@@ -198,9 +211,9 @@ export function openTerrain(host, drawing, elevation, controls) {
     if (viewport.x !== clientWidth || viewport.y !== clientHeight) renderer.setSize(clientWidth, clientHeight);
     render();
   }
-  function update({ exaggeration, styles, visible, contours }) {
+  function update({ exaggeration, styles, visible, contours, shadows }) {
     for (const layer of hatchLayers) {
-      if (hatchGeometry.get(layer) === drawing[layer]) continue;
+      if (layer === 'buildings' || hatchGeometry.get(layer) === drawing[layer]) continue;
       const lines = lineLayers[layer];
       lines.geometry.dispose();
       lines.geometry = new THREE.BufferGeometry();
@@ -210,12 +223,22 @@ export function openTerrain(host, drawing, elevation, controls) {
     buildings.visible = visible.includes('buildings');
     if (buildings.visible) {
       if (!buildingData) {
-        buildingData = buildBuildingMesh(drawing.buildingVolumes, drawing.frame, (x, y) => {
-          const u = (x - west) / (east - west), v = (y - north) / (south - north);
-          return { east: (u - .5) * width, south: (v - .5) * depth, ground: ground(u, v) };
-        }, elevationUnits);
-        for (const mesh of Object.values(buildingData.meshes)) buildings.add(mesh);
+        buildingData = buildBuildingMesh(drawing.buildingVolumes, drawing.frame, localPoint, elevationUnits);
+        for (const mesh of Object.values(buildingData.meshes)) {
+          mesh.castShadow = mesh.receiveShadow = true;
+          buildings.add(mesh);
+        }
       }
+      if (roofSettings !== drawing.buildingHatch) {
+        roofSettings = drawing.buildingHatch;
+        roofPositions = buildingRoofHatches(buildingData.roofs, drawing.frame, roofSettings, localPoint);
+        roofLines.geometry.dispose();
+        roofLines.geometry = new THREE.BufferGeometry();
+        roofLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(roofPositions, 3));
+        roofLines.visible = roofPositions.length > 0;
+      }
+      const roofInk = roofLines.material.color.set(styles.buildings);
+      roofInk.lerp(new THREE.Color(roofInk.getHSL({}).l < .5 ? '#fff6e8' : '#171a18'), .65);
       for (const [kind, color] of Object.entries(buildingColors(styles.buildings))) {
         buildingData.meshes[kind]?.material.color.copy(color);
         const entry = controls.legend.querySelector(`[data-height-kind="${kind}"]`);
@@ -223,7 +246,7 @@ export function openTerrain(host, drawing, elevation, controls) {
         entry.hidden = !buildingData.meshes[kind];
       }
     }
-    controls.legend.hidden = !buildings.visible || !buildings.children.length;
+    controls.legend.hidden = !buildings.visible || !Object.keys(buildingData.meshes).length;
     if (contours !== contourPaths) {
       contourPaths = contours;
       for (const layer of contourLayers) {
@@ -247,6 +270,16 @@ export function openTerrain(host, drawing, elevation, controls) {
       lines.visible = visible.includes(layer) && (!contourLayers.includes(layer) || Boolean(contours?.[layer].length));
       lines.material.color.set(styles[layer]);
     }
+    renderer.shadowMap.enabled = sun.castShadow = shadows;
+    if (shadows) {
+      const extent = Math.max(1, Math.hypot(width, depth, center * 2) * .8);
+      sun.target.position.set(0, center, 0);
+      sun.position.set(-2 * extent, center + 3 * extent, -2 * extent);
+      const camera = sun.shadow.camera;
+      Object.assign(camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: .01, far: extent * 6 });
+      camera.updateProjectionMatrix();
+      sun.shadow.needsUpdate = true;
+    }
     fit();
   }
   const observer = new ResizeObserver(fit);
@@ -267,11 +300,14 @@ export function openTerrain(host, drawing, elevation, controls) {
         ? attributes.position.array : attributes.instanceStart?.data.array;
       if (points?.length) lines.push({ layer, positions: points.slice(), offset: object.position.y, overlay: annotationLayers.includes(layer) });
     }
-    if (buildings.visible && buildingData?.edges.length) {
+    if (buildings.visible && buildingData) {
       for (const building of Object.values(buildingData.meshes)) {
         surfaces.push({ positions: building.geometry.attributes.position.array.slice() });
       }
-      lines.push({ layer: 'buildings', positions: buildingData.edges.slice() });
+      const positions = new Float32Array(buildingData.edges.length + roofPositions.length);
+      positions.set(buildingData.edges);
+      positions.set(roofPositions, buildingData.edges.length);
+      if (positions.length) lines.push({ layer: 'buildings', positions });
     }
     return { matrix: matrix.toArray(), surfaces, lines, width, height, aspect: (camera.right - camera.left) / (camera.top - camera.bottom) };
   }
@@ -285,6 +321,7 @@ export function openTerrain(host, drawing, elevation, controls) {
         object.geometry?.dispose();
         object.material?.dispose();
       });
+      sun.shadow.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     }

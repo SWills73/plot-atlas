@@ -47,6 +47,8 @@ Use the individual toggles and download arrows for **Minor contours** and **Majo
 
 Enable **Buildings** under **Pen layers** to see footprints in 2D and flat-roofed building volumes in 3D. The 3D view uses the tile's height and minimum height in metres, including provider estimates from floor counts. Missing heights use a 5 m fallback. The tiles do not distinguish their own 5 m default from a mapped 5 m value, so both share the fallback color. Set **Height scale** to 1× to view building and terrain heights without exaggeration.
 
+Select **Buildings** to choose outline only, parallel hatch, or crosshatch. The flat SVG hatches the building footprints, and the camera-projected 3D SVG hatches the visible roofs. The **Shadows** toggle in 3D adds building and terrain shadows to the preview while contours remain visible over the shaded land.
+
 The Buildings download remains a separate flat footprint SVG aligned with the other pen layers. Footprint detail depends on the vector tile zoom.
 
 ## Plot the current 3D view

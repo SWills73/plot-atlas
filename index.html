@@ -49,6 +49,7 @@
           <div id="terrain-canvas"></div>
           <div class="terrain-toolbar">
             <label>Height scale <input type="range" id="height-scale" min="1" max="8" step="0.5" value="2"> <output id="height-value" for="height-scale">2×</output></label>
+            <label><input type="checkbox" id="terrain-shadows" class="visibility"> Shadows</label>
             <button id="reset-terrain" disabled>Reset view</button>
             <button class="primary" id="export-terrain" disabled>Download 3D SVG ↓</button>
           </div>
@@ -112,6 +113,18 @@
         <section class="layer-properties" data-layer-panel="buildings" aria-label="Buildings format" hidden>
           <label class="ink-field" for="color-buildings">Ink colour<input id="color-buildings" type="color" class="swatch" value="#635268"></label>
           <label>SVG pen width (mm)<input id="pen-buildings" type="number" min="0.05" max="3" step="any" placeholder="Use plot width"></label>
+          <div class="hatch-controls">
+            <label for="pattern-buildings">Fill pattern</label>
+            <select id="pattern-buildings">
+              <option value="outline">Outline only</option>
+              <option value="parallel">Parallel hatch</option>
+              <option value="cross">Crosshatch</option>
+            </select>
+            <label for="spacing-buildings">Spacing <output id="spacing-value-buildings" for="spacing-buildings">1.25 mm</output></label>
+            <input type="range" id="spacing-buildings" min="0.5" max="12" step="0.25" value="1.25" disabled>
+            <label for="angle-buildings">Angle <output id="angle-value-buildings" for="angle-buildings">45°</output></label>
+            <input type="range" id="angle-buildings" min="0" max="179" step="1" value="45" disabled>
+          </div>
         </section>
         <section class="layer-properties" data-layer-panel="parks" aria-label="Parks format" hidden>
           <label class="ink-field" for="color-parks">Ink colour<input id="color-parks" type="color" class="swatch" value="#658241"></label>

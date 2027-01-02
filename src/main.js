@@ -5,6 +5,8 @@ import { frameFor, loadGeography, unproject } from './geography.js';
 import { inks, layerLabels, makeSvg, plotPaths } from './drawing.js';
 import { contourLayers, traceContours } from './contours.js';
 import { hatchAreas, hatchLayers } from './hatching.js';
+import { clippedPolygons } from './building-mesh.js';
+import polygons from 'polygon-clipping';
 import { flatAnnotations } from './annotations.js';
 import { loadElevation } from './elevation.js';
 import { openTerrain } from './terrain-view.js';
@@ -158,6 +160,7 @@ function updateTerrain() {
   byId('height-value').value = `${exaggeration}×`;
   terrain?.update({
     exaggeration,
+    shadows: byId('terrain-shadows').checked,
     contours: drawing?.contours,
     styles: Object.fromEntries(layers.map(layer => [layer, byId(`color-${layer}`).value])),
     visible: visibleLayers()
@@ -180,6 +183,14 @@ function refreshHatches(settings) {
     if (layer === 'water') {
       drawing.water = pattern === 'outline' ? drawing.waterOutlines
         : drawing.waterOutlines.concat(hatchAreas(drawing.waterAreas, drawing.frame, options));
+    } else if (layer === 'buildings') {
+      drawing.buildingHatch = options;
+      if (pattern === 'outline') {
+        drawing.buildings = drawing.buildingOutlines;
+      } else {
+        drawing.buildingAreas ??= polygons.union(drawing.buildingVolumes.flatMap(({ rings, crop }) => clippedPolygons(rings, crop)));
+        drawing.buildings = drawing.buildingOutlines.concat(hatchAreas(drawing.buildingAreas, drawing.frame, options));
+      }
     } else {
       drawing[layer] = hatchAreas(drawing.greenAreas[layer], drawing.frame, options);
     }
@@ -470,6 +481,7 @@ byId('show-plot').addEventListener('click', () => view('plot'));
 byId('show-terrain').addEventListener('click', () => view('terrain'));
 byId('show-map').addEventListener('click', () => view('map'));
 byId('height-scale').addEventListener('input', updateTerrain);
+byId('terrain-shadows').addEventListener('change', updateTerrain);
 byId('export').addEventListener('click', () => download(visibleLayers(), 'layered'));
 byId('export-terrain').addEventListener('click', exportTerrain);
 byId('show-contours').addEventListener('change', refreshContours);

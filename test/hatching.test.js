@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hatchAreas } from '../src/hatching.js';
+import { buildingRoofHatches } from '../src/building-mesh.js';
 
 const square = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
 const hole = [[.3, .3], [.7, .3], [.7, .7], [.3, .7], [.3, .3]];
@@ -37,4 +38,19 @@ test('outline mode retains holes and skips edges introduced by the crop', () => 
     [[.8, 0], [.8, .9], [.1, .9], [.1, 0]], hole
   ]);
   assert.deepEqual(hatchAreas([[square]], frame, settings), []);
+});
+
+test('lifts roof hatches to the roof surface and leaves the courtyard open', () => {
+  const roofs = [{ footprint: [square, hole], height: 2 }];
+  const settings = { width: 100, height: 100, spacing: 20, angle: 0, pattern: 'parallel' };
+  const locate = (x, y) => ({ east: x, south: y });
+  const positions = buildingRoofHatches(roofs, frame, settings, locate);
+  const middle = [];
+  for (let i = 0; i < positions.length; i += 6) {
+    assert.ok(positions[i + 1] > 2 && positions[i + 1] < 2.001);
+    assert.equal(positions[i + 1], positions[i + 4]);
+    if (positions[i + 2] === .5) middle.push([positions[i], positions[i + 3]].map(value => value.toFixed(1)));
+  }
+  assert.deepEqual(middle, [['0.0', '0.3'], ['0.7', '1.0']]);
+  assert.equal(buildingRoofHatches(roofs, frame, { ...settings, pattern: 'outline' }, locate).length, 0);
 });
